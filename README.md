@@ -15,6 +15,7 @@ npm run cli -- skins
 npm run cli -- mine --format swarm --skin elemental-neon --candidates 40 --target 60
 npm run cli -- mine --format merge --candidates 40
 npm run cli -- simulate --format territory --seed territory-elemental-neon-8 --out out
+npm run cli -- qa --contact-sheets out/qa-contact out/*-v2-mastered.mp4
 npm run studio
 ```
 
@@ -63,6 +64,11 @@ its event log, a Remotion composition (`SwarmBattle`, `MergeLadder`,
 `mine`/`simulate` support. The audio master applies lookahead true-peak
 limiting (4x-oversampled ceiling), so AAC previews stay at or below roughly
 -1 dBTP instead of clipping between samples.
+
+Rendered previews pass through the `qa` delivery gate (9:16, duration,
+fps, integrated loudness, true-peak ceiling, optional 3x3 contact sheets);
+it exits non-zero on any failure, so a clipping or off-format render cannot
+ship silently.
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.

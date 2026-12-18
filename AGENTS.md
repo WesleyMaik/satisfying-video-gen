@@ -53,6 +53,7 @@ npm test
 npm run cli -- skins
 npm run cli -- mine --format swarm --skin elemental-neon --candidates 40 --target 60
 npm run cli -- simulate --format merge --seed merge-elemental-neon-32 --out out
+npm run cli -- qa --contact-sheets out/qa-contact out/*-mastered.mp4
 npm run studio
 npm run render:preview
 ```

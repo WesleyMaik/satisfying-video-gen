@@ -35,6 +35,7 @@ import {
 } from "@sve/formats";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { runQa } from "./qa.js";
 
 /**
  * Command-line entry point used by humans and agents alike:
@@ -44,6 +45,8 @@ import { dirname } from "node:path";
  * - `mine --format <id> --skin <id> --candidates <n> --target <sec>` ranks seeds.
  * - `simulate --format <id> --skin <id> --seed <seed> --out <dir>` writes
  *   summary JSON and the procedural audio stem for one battle.
+ * - `qa [--contact-sheets <dir>] <file.mp4>...` gates rendered previews on
+ *   9:16, duration, fps, loudness and true peak; exits 1 on any failure.
  */
 function flag(name: string, fallback: string): string {
   const index = process.argv.indexOf(`--${name}`);
@@ -248,8 +251,27 @@ if (command === "formats") {
   writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
   writeFileSync(audioPath, encodeWav(renderEventAudio(events, durationSec, skin.audio)));
   console.log(JSON.stringify({ ...summary, summaryPath, audioPath }, null, 2));
+} else if (command === "qa") {
+  const args = process.argv.slice(3);
+  const sheetIndex = args.indexOf("--contact-sheets");
+  const sheetDir = sheetIndex >= 0 ? args[sheetIndex + 1] : undefined;
+  const files = args.filter(
+    (arg, i) => !arg.startsWith("--") && (sheetIndex < 0 || i !== sheetIndex + 1),
+  );
+  if (files.length === 0) throw new Error("qa needs at least one video file");
+  const { verdicts, sheets } = runQa(files, sheetDir);
+  for (const verdict of verdicts) {
+    const f = verdict.facts;
+    console.log(
+      `${verdict.ok ? "PASS" : "FAIL"}\t${verdict.file}\t${f.width}x${f.height}\t${f.fps}fps\t${f.durationSec.toFixed(1)}s\t${f.integratedLufs?.toFixed(1) ?? "?"} LUFS\t${f.truePeakDbtp?.toFixed(2) ?? "?"} dBTP` +
+        (verdict.failures.length ? `\n  failures: ${verdict.failures.join("; ")}` : "") +
+        (verdict.warnings.length ? `\n  warnings: ${verdict.warnings.join("; ")}` : ""),
+    );
+  }
+  for (const sheet of sheets) console.log(`contact-sheet\t${sheet}`);
+  if (verdicts.some((verdict) => !verdict.ok)) process.exitCode = 1;
 } else {
   console.log(
-    "Usage: cli <formats|skins|mine|simulate> [--format swarm|merge|orb|territory|springs|flag|dice|exponential|maze|mathrace] [--skin id] [--seed seed] [--candidates n] [--target sec] [--out dir]",
+    "Usage: cli <formats|skins|mine|simulate|qa> [--format swarm|merge|orb|territory|springs|flag|dice|exponential|maze|mathrace] [--skin id] [--seed seed] [--candidates n] [--target sec] [--out dir] [files...]",
   );
 }

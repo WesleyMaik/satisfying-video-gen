@@ -28,5 +28,5 @@ Status: `[x]` done, `[~]` in progress, `[ ]` planned.
 - [x] Event-driven melody: collisions/merges advance an original chiptune
   lead motif over the synthesized backing track ("guess the song" retention
   hook; a recognizable licensed theme would need rights clearance first)
-- [ ] Loudness normalization and frame-contact-sheet QA
+- [x] Loudness/true-peak QA gate with frame contact sheets (`cli qa`)
 - [ ] Remote rendering (Remotion Lambda) for production batches
