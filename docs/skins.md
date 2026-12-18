@@ -25,7 +25,7 @@ world-leaders arena, an artists showdown or a meme fight by swapping skins.
 
 | Skin | Theme | Audio identity | Rights review |
 |------|-------|----------------|---------------|
-| `elemental-neon` | Fire / leaf / water | Glass-bubble pops, soft 104 BPM groove | No |
+| `elemental-neon` | Fire / leaf / water | Glass-bubble conversions, arcade-coin accents, 108 BPM groove | No |
 | `classic-rps` | Rock / paper / scissors | Marimba plucks, 112 BPM groove | No |
 | `world-leaders` | Satirical leaders template | Filtered brass, drums, 96 BPM groove | Yes |
 | `meme-arena` | Cat / frog / banana archetypes | Arcade coins, 124 BPM groove | Yes |

@@ -78,20 +78,18 @@ function easeOut(t: number): number {
 }
 
 /**
- * Camera focus in arena coordinates: the centroid of the non-majority
- * agents, exaggerated toward the corners and smoothed over neighboring
- * instants, so the zoom chases the action instead of sitting still.
+ * Action region in arena coordinates around one instant: recent conversion
+ * and collision positions blended with the non-majority centroid, gently
+ * exaggerated toward the corners. Used only to choose where an occasional
+ * camera push-in lands; the camera does not chase it continuously.
  */
-function cameraFocus(result: SwarmResult, timeSec: number): { x: number; y: number } {
-  if (timeSec < SWARM_INTRO_SEC) {
-    return { x: SWARM_ARENA.width / 2, y: SWARM_ARENA.height / 2 };
-  }
+function actionFocus(result: SwarmResult, timeSec: number): { x: number; y: number } {
   let eventX = 0;
   let eventY = 0;
   let eventWeight = 0;
   for (const event of result.events) {
-    if (event.timeSec < timeSec - 1.8) continue;
-    if (event.timeSec > timeSec + 0.4) break;
+    if (event.timeSec < timeSec - 2.5) continue;
+    if (event.timeSec > timeSec + 2.5) break;
     if (!event.position || (event.type !== "convert" && event.type !== "collide")) continue;
     const weight = event.type === "convert" ? 2 : event.intensity;
     eventX += event.position.x * weight;
@@ -130,37 +128,79 @@ function cameraFocus(result: SwarmResult, timeSec: number): { x: number; y: numb
     eventWeight > 0 ? (eventY / eventWeight) * 0.7 + minorityY * 0.3 : minorityY;
   return {
     x: clamp(
-      SWARM_ARENA.width / 2 + (centroidX - SWARM_ARENA.width / 2) * 1.3,
-      190,
-      SWARM_ARENA.width - 190,
+      SWARM_ARENA.width / 2 + (centroidX - SWARM_ARENA.width / 2) * 1.12,
+      270,
+      SWARM_ARENA.width - 270,
     ),
     y: clamp(
-      SWARM_ARENA.height / 2 + (centroidY - SWARM_ARENA.height / 2) * 1.3,
-      240,
-      SWARM_ARENA.height - 240,
+      SWARM_ARENA.height / 2 + (centroidY - SWARM_ARENA.height / 2) * 1.12,
+      340,
+      SWARM_ARENA.height - 340,
     ),
   };
 }
 
-function cameraZoom(result: SwarmResult, timeSec: number): number {
-  if (timeSec < SWARM_INTRO_SEC) return 0.98 + 0.02 * (timeSec / SWARM_INTRO_SEC);
-  const victory = result.events.find((event) => event.type === "victory");
-  if (victory && timeSec > victory.timeSec) {
-    return lerp(1.24, 1.0, clamp((timeSec - victory.timeSec) / 1.6, 0, 1));
+function smoothstep(t: number): number {
+  const clamped = clamp(t, 0, 1);
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+/**
+ * Camera state for one frame. The default shot is a static wide view of the
+ * whole arena; only a few times per battle does the camera slowly push in
+ * toward an action region, hold briefly, and ease back out. Push-in centers
+ * sit at fixed fractions of the battle (plus the first elimination when it
+ * is far from them), each lasting about five seconds with smoothstep ramps,
+ * so movement reads as intentional instead of constant chasing.
+ */
+function cameraState(
+  result: SwarmResult,
+  timeSec: number,
+): { focus: { x: number; y: number }; zoom: number } {
+  const center = { x: SWARM_ARENA.width / 2, y: SWARM_ARENA.height / 2 };
+  if (timeSec < SWARM_INTRO_SEC) {
+    return { focus: center, zoom: 0.99 + 0.01 * (timeSec / SWARM_INTRO_SEC) };
   }
-  const dramatic = result.events.some(
-    (event) =>
-      (event.type === "eliminate-faction" || event.type === "victory") &&
-      Math.abs(event.timeSec - timeSec) < 1.6,
+  const victory = result.events.find((event) => event.type === "victory");
+  const battleEndSec = victory?.timeSec ?? result.durationSec;
+  const battleSpanSec = Math.max(1, battleEndSec - SWARM_INTRO_SEC);
+  const windowCenters = [0.28, 0.55, 0.82].map(
+    (fraction) => SWARM_INTRO_SEC + battleSpanSec * fraction,
   );
-  const breathing = 1.15 + 0.055 * Math.sin(timeSec * 0.45);
-  return dramatic ? 1.3 : breathing;
+  const firstEliminationSec = result.stats.firstEliminationSec;
+  if (
+    firstEliminationSec !== null &&
+    windowCenters.every((windowCenter) => Math.abs(windowCenter - firstEliminationSec) > 9)
+  ) {
+    windowCenters.push(firstEliminationSec + 0.5);
+  }
+
+  let bestEnvelope = 0;
+  let bestCenter = windowCenters[0] ?? center.x;
+  for (const windowCenter of windowCenters) {
+    const distance = Math.abs(timeSec - windowCenter);
+    const envelope = smoothstep((2.5 - distance) / 1.4);
+    if (envelope > bestEnvelope) {
+      bestEnvelope = envelope;
+      bestCenter = windowCenter;
+    }
+  }
+  if (bestEnvelope <= 0) return { focus: center, zoom: 1 };
+  const target = actionFocus(result, bestCenter);
+  return {
+    focus: {
+      x: lerp(center.x, target.x, bestEnvelope),
+      y: lerp(center.y, target.y, bestEnvelope),
+    },
+    zoom: 1 + 0.16 * bestEnvelope,
+  };
 }
 
 /**
  * Draws one swarm battle frame: large emblems split into small agents,
- * then a corner-chasing camera zoom follows the battle inside a neon
- * arena with live counts and event banners, dressed by the active skin.
+ * then the battle plays in a mostly static wide shot with occasional
+ * smooth push-ins toward the action, live counts and event banners,
+ * dressed by the active skin.
  *
  * @param ctx - Canvas context sized to `size`.
  * @param result - Finished simulation with recorded snapshots.
@@ -212,8 +252,7 @@ export function drawSwarmFrame(
   ctx.fill();
   ctx.clip();
 
-  const focus = cameraFocus(result, timeSec);
-  const zoom = cameraZoom(result, timeSec);
+  const { focus, zoom } = cameraState(result, timeSec);
   const focusScreenX = arenaX + focus.x * scaleX;
   const focusScreenY = arenaY + focus.y * scaleY;
   ctx.translate(arenaX + arenaWidth / 2, arenaY + arenaHeight / 2);

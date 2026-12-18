@@ -25,7 +25,8 @@ npm run studio
 3. A **skin** dresses the format: factions, palette, copy and a complete
    audio identity. Same engine, unrelated videos.
 4. **Remotion** renders the chosen battle: large faction emblems split into
-   small agents, then a zooming camera chases the action toward the corners.
+   small agents, then the battle plays in a mostly static wide shot with
+   occasional smooth push-ins toward an action region.
    Agents are equal-mass elastic bodies — they bounce off each other and the
    walls instead of passing through. The **audio package** synthesizes the
    soundtrack from the same event log, with conversion notes quantized to
