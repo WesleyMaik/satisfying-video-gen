@@ -22,6 +22,38 @@ const ARENA_WIDTH = 960;
 const ARENA_HEIGHT = 1231;
 const SCALE = ARENA_WIDTH / 920;
 
+
+/** Cubic bezier ease-out used by camera moves. */
+function easeOutBezier(t: number): number {
+  const x = clamp(t, 0, 1);
+  return 1 - (1 - x) ** 3;
+}
+/** Darkens or lightens a hex color by a factor. */
+function shade(hex: string, factor: number): string {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const channel = (shift: number): number => clamp(Math.round(((value >> shift) & 255) * factor), 0, 255);
+  return `rgb(${channel(16)},${channel(8)},${channel(0)})`;
+}
+/** Draws a glossy sphere with key light, rim and contact shadow. */
+function glossyBall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string): void {
+  ctx.beginPath();
+  ctx.ellipse(x, y + radius * 0.92, radius * 0.82, radius * 0.28, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
+  ctx.fill();
+  const gradient = ctx.createRadialGradient(x - radius * 0.38, y - radius * 0.42, radius * 0.12, x, y, radius * 1.08);
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.28, shade(color, 1.35));
+  gradient.addColorStop(0.68, color);
+  gradient.addColorStop(1, shade(color, 0.42));
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x - radius * 0.36, y - radius * 0.44, radius * 0.24, radius * 0.14, -0.6, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fill();
+}
 function background(ctx: CanvasRenderingContext2D, skin: Skin, size: FrameSize): void {
   ctx.fillStyle = skin.palette.background;
   ctx.fillRect(0, 0, size.width, size.height);
@@ -123,6 +155,16 @@ export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsR
     }
     ctx.lineWidth = 5; ctx.strokeStyle = "#facc15"; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
   }
+  ctx.beginPath();
+  for (let trail = 90; trail >= 0; trail -= 3) {
+    const past = result.snapshots[Math.max(0, index - trail)];
+    if (!past) continue;
+    const point = toScreen(past.ball[0] ?? 0, past.ball[1] ?? 0);
+    if (trail === 90) ctx.moveTo(point.x, point.y); else ctx.lineTo(point.x, point.y);
+  }
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(125,211,252,0.4)";
+  ctx.stroke();
   for (let trail = 8; trail >= 2; trail -= 2) {
     const past = result.snapshots[Math.max(0, index - trail)];
     if (!past) continue;
@@ -135,7 +177,7 @@ export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsR
   ctx.beginPath(); ctx.arc(ball.x, ball.y, SPRINGS_BALL_RADIUS * SCALE, 0, Math.PI * 2);
   ctx.fillStyle = "#111827"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
   ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(ball.x, ball.y, 17, 0, Math.PI * 2); ctx.fillStyle = "#f59e0b"; ctx.fill();
+  ctx.font = "64px system-ui, sans-serif"; ctx.fillText("🥚", ball.x, ball.y + 23);
   particles(ctx, result.events, timeSec, "#facc15");
   ctx.restore(); border(ctx, skin);
   footer(ctx, skin, size, result.events, timeSec, "Comment your lap", timeSec / result.durationSec);
@@ -169,8 +211,7 @@ export function drawFlagFrame(ctx: CanvasRenderingContext2D, result: FlagResult,
   ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fillRect(flagX, flagY, flagW, flagH);
   for (let i = 0; i < from.particles.length / 4; i += 1) {
     const point = toScreen(from.particles[i * 4] ?? 0, from.particles[i * 4 + 1] ?? 0);
-    ctx.beginPath(); ctx.arc(point.x, point.y, (from.particles[i * 4 + 3] ?? 0) > 0 ? 13 : 9, 0, Math.PI * 2);
-    ctx.fillStyle = flag.colors[Math.round(from.particles[i * 4 + 2] ?? 0)] ?? "#fff"; ctx.fill();
+    glossyBall(ctx, point.x, point.y, (from.particles[i * 4 + 3] ?? 0) > 0 ? 13 : 10, flag.colors[Math.round(from.particles[i * 4 + 2] ?? 0)] ?? "#ffffff");
   }
   ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff"; ctx.shadowColor = skin.palette.accent; ctx.shadowBlur = 20; ctx.strokeRect(flagX, flagY, flagW, flagH); ctx.shadowBlur = 0;
   ctx.font = "900 54px system-ui, sans-serif"; ctx.fillStyle = skin.palette.text;
@@ -202,13 +243,17 @@ export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult,
       const y = ARENA_Y + row * cellH + 10;
       const isTarget = index === from.targetIndex;
       ctx.beginPath(); ctx.roundRect(x, y, cellW - 20, cellH - 20, 20);
-      ctx.fillStyle = from.phase === "reveal" && isTarget ? "#facc15" : "rgba(255,255,255,0.08)"; ctx.fill();
+      const dieGradient = ctx.createLinearGradient(x, y, x + cellW, y + cellH);
+      dieGradient.addColorStop(0, from.phase === "reveal" && isTarget ? "#fef08a" : "#f8fafc");
+      dieGradient.addColorStop(1, from.phase === "reveal" && isTarget ? "#eab308" : "#94a3b8");
+      ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+      ctx.fillStyle = dieGradient; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.lineWidth = from.phase === "reveal" && isTarget ? 7 : 2;
       ctx.strokeStyle = from.phase === "reveal" && isTarget ? "#ffffff" : "rgba(255,255,255,0.22)"; ctx.stroke();
       const value = from.values[index] ?? 1;
       for (const [px, py] of pips[value] ?? []) {
         ctx.beginPath(); ctx.arc(x + (cellW - 20) / 2 + px * 24, y + (cellH - 20) / 2 + py * 24, 10, 0, Math.PI * 2);
-        ctx.fillStyle = from.phase === "reveal" && isTarget ? "#111827" : skin.palette.text; ctx.fill();
+        ctx.fillStyle = "#111827"; ctx.fill();
       }
       ctx.font = "700 20px system-ui, sans-serif"; ctx.fillStyle = "#9aa7bd";
       ctx.fillText(`${String.fromCharCode(65 + col)}${row + 1}`, x + (cellW - 20) / 2, y + cellH - 28);
@@ -244,12 +289,12 @@ export function drawExponentialFrame(ctx: CanvasRenderingContext2D, result: Expo
     for (let i = 0; i < redDots; i += 1) {
       const x = ARENA_X + 150 + (i % 30) * 15;
       const yy = y + 34 + Math.floor(i / 30) * 30;
-      ctx.beginPath(); ctx.arc(x, yy, 6, 0, Math.PI * 2); ctx.fillStyle = "#ef4444"; ctx.fill();
+      glossyBall(ctx, x, yy, 7, "#ef4444");
     }
     for (let i = 0; i < 54; i += 1) {
       const x = ARENA_X + 640 + (i % 18) * 15;
       const yy = y + 34 + Math.floor(i / 18) * 30;
-      ctx.beginPath(); ctx.arc(x, yy, 6, 0, Math.PI * 2); ctx.fillStyle = "#fb923c"; ctx.fill();
+      glossyBall(ctx, x, yy, 7, "#fb923c");
     }
     ctx.font = "800 30px system-ui, sans-serif";
     ctx.fillStyle = "#ef4444"; ctx.fillText(reached ? (10 ** floor).toLocaleString("en-US") : "?", ARENA_X + 360, y + floorH - 24);
@@ -273,6 +318,12 @@ export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult,
   const cellH = ARENA_HEIGHT / MAZE_GRID.rows;
   const water = toScreen(0, from.waterY);
   ctx.fillStyle = "rgba(14,165,233,0.42)"; ctx.fillRect(ARENA_X, water.y, ARENA_WIDTH, ARENA_Y + ARENA_HEIGHT - water.y);
+  ctx.beginPath();
+  for (let x = ARENA_X; x <= ARENA_X + ARENA_WIDTH; x += 24) {
+    const waveY = water.y + Math.sin(x / 55 + timeSec * 3.2) * 7;
+    if (x === ARENA_X) ctx.moveTo(x, waveY); else ctx.lineTo(x, waveY);
+  }
+  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(125,211,252,0.9)"; ctx.stroke();
   ctx.lineWidth = 7; ctx.strokeStyle = skin.palette.accent; ctx.shadowColor = skin.palette.accent; ctx.shadowBlur = 10;
   for (let row = 0; row < MAZE_GRID.rows; row += 1) {
     for (let col = 0; col < MAZE_GRID.cols; col += 1) {
@@ -294,12 +345,12 @@ export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult,
     const point = toScreen(lerp(from.agents[i * 3] ?? 0, to.agents[i * 3] ?? 0, t), lerp(from.agents[i * 3 + 1] ?? 0, to.agents[i * 3 + 1] ?? 0, t));
     ctx.beginPath(); ctx.arc(point.x, point.y, 27, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-    ctx.font = "34px system-ui, sans-serif"; ctx.fillText(glyphs[i] ?? "●", point.x, point.y + 12);
+    ctx.font = "44px system-ui, sans-serif"; ctx.fillText(glyphs[i] ?? "●", point.x, point.y + 15);
   }
   const hunter = toScreen(lerp(from.agents[36] ?? 0, to.agents[36] ?? 0, t), lerp(from.agents[37] ?? 0, to.agents[37] ?? 0, t));
   ctx.beginPath(); ctx.arc(hunter.x, hunter.y, 36, 0, Math.PI * 2); ctx.fillStyle = "#450a0a"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
   ctx.lineWidth = 5; ctx.strokeStyle = "#ef4444"; ctx.stroke();
-  ctx.font = "42px system-ui, sans-serif"; ctx.fillText("🔪", hunter.x, hunter.y + 15);
+  ctx.font = "52px system-ui, sans-serif"; ctx.fillText("🔪", hunter.x, hunter.y + 18);
   particles(ctx, result.events, timeSec, "#ef4444");
   ctx.restore(); border(ctx, skin);
   footer(ctx, skin, size, result.events, timeSec, "Comment your survivor", timeSec / result.durationSec);
@@ -331,7 +382,7 @@ export function drawMathRaceFrame(
   const { from } = snapshotAt(result.snapshots, timeSec);
   const finishSec = result.durationSec - 4;
   const slowMo = clamp((timeSec - (finishSec - 8)) / 8, 0, 1);
-  const zoom = 1 + slowMo * slowMo * 0.46;
+  const zoom = 1 + easeOutBezier(slowMo) * 0.52;
   panel(ctx, skin);
   ctx.save();
   ctx.beginPath();
@@ -375,36 +426,24 @@ export function drawMathRaceFrame(
       const jitter = Math.sin(i * 12.9898 + laneIndex * 7.7) * 5;
       const x = laneX + 24 + col * ((laneW - 48) / 8) + jitter;
       const y = ARENA_Y + ARENA_HEIGHT - 42 - row * 25;
-      ctx.beginPath();
-      ctx.arc(x, y, 12, 0, Math.PI * 2);
-      ctx.fillStyle = lane.color;
-      ctx.fill();
+      glossyBall(ctx, x, y, 13, lane.color);
     }
     for (let i = 0; i < 5; i += 1) {
       const fall = (timeSec * (0.55 + i * 0.13) + i * 0.37 + laneIndex * 0.21) % 1;
+      const gravity = fall * fall;
+      const bounce = fall > 0.92 ? Math.sin((fall - 0.92) / 0.08 * Math.PI) * -26 : 0;
       const x = laneX + laneW / 2 + Math.sin(i * 9.1 + laneIndex) * laneW * 0.3;
-      const y = ARENA_Y + 280 + fall * (ARENA_HEIGHT - 560);
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      ctx.arc(x, y, 13, 0, Math.PI * 2);
-      ctx.fillStyle = lane.color;
-      ctx.shadowColor = lane.color;
-      ctx.shadowBlur = 16;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 1;
+      const y = ARENA_Y + 280 + gravity * (ARENA_HEIGHT - 560) + bounce;
+      glossyBall(ctx, x, y, 15, lane.color);
     }
   });
   particles(ctx, result.events, timeSec, "#f472b6");
   ctx.restore();
   if (slowMo > 0) {
-    const barHeight = slowMo * 64;
+    const barHeight = easeOutBezier(slowMo) * 56;
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, ARENA_Y, size.width, barHeight);
     ctx.fillRect(0, ARENA_Y + ARENA_HEIGHT - barHeight, size.width, barHeight);
-    ctx.font = "900 40px system-ui, sans-serif";
-    ctx.fillStyle = "#f472b6";
-    ctx.fillText("◀◀ SLOW-MO", size.width / 2, ARENA_Y + 62);
   }
   border(ctx, skin);
   footer(ctx, skin, size, result.events, timeSec, "Comment your lane", timeSec / result.durationSec);

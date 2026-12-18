@@ -60,3 +60,13 @@ its event log, a Remotion composition (`SwarmBattle`, `MergeLadder`,
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.
+
+## Reference fidelity
+
+Formats replicate the reference mechanics viewers already understand —
+formula lanes that accumulate balls, tubes pouring a flag, a countdown die,
+springs added per lap, a maze hunter with rising water — rather than
+inventing abstract minigames. Balls are glossy spheres with key light,
+highlight and contact shadow; emoji glyphs carry characters; camera moves
+(slow-mo zoom on a winner, push-ins) use cubic bezier ease-out with no
+on-screen effect labels.

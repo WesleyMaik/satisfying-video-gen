@@ -31,8 +31,11 @@ under Wesley's direction, git-native.
 3. Skins are customization, not lock-in: any format runs with any compatible
    skin. Themes referencing real people or third-party IP must set
    `requiresRightsReview: true` and carry license/source metadata for assets.
-4. No third-party music. Audio is synthesized or licensed samples only.
-5. Renders and generated audio stay out of git; seeds + params reproduce them.
+4. Replicate reference mechanics faithfully; do not invent abstract
+   minigames viewers cannot parse. Glossy lit balls, emoji characters,
+   bezier ease-out camera moves, no on-screen effect labels.
+5. No third-party music. Audio is synthesized or licensed samples only.
+6. Renders and generated audio stay out of git; seeds + params reproduce them.
 
 ## Commands
 
