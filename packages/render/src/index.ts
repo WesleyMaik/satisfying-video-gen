@@ -3,3 +3,4 @@
  * from precomputed simulation snapshots.
  */
 export * from "./swarm-frame.js";
+export * from "./formats-frame.js";

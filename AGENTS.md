@@ -21,7 +21,7 @@ under Wesley's direction, git-native.
 - `packages/formats` — format rules + the skin system (see `docs/skins.md`).
 - `packages/render` — canvas drawing: neon arena, agents, HUD.
 - `apps/studio` — Remotion compositions.
-- `apps/cli` — `skins`, `mine` (seed mining), `simulate` (summary + audio).
+- `apps/cli` — `formats`, `skins`, `mine` (seed mining), `simulate` (summary + audio).
 
 ## Core principles
 
@@ -45,8 +45,8 @@ npm run build        # turbo build, packages in dependency order
 npm run typecheck
 npm test
 npm run cli -- skins
-npm run cli -- mine --skin elemental-neon --candidates 40 --target 60
-npm run cli -- simulate --skin elemental-neon --seed elemental-neon-21 --out out
+npm run cli -- mine --format swarm --skin elemental-neon --candidates 40 --target 60
+npm run cli -- simulate --format merge --seed merge-elemental-neon-32 --out out
 npm run studio
 npm run render:preview
 ```

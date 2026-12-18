@@ -10,9 +10,11 @@ artists...) over shared format engines.
 ```sh
 npm install
 npm run build
+npm run cli -- formats
 npm run cli -- skins
-npm run cli -- mine --skin elemental-neon --candidates 40 --target 60
-npm run cli -- simulate --skin elemental-neon --seed elemental-neon-21 --out out
+npm run cli -- mine --format swarm --skin elemental-neon --candidates 40 --target 60
+npm run cli -- mine --format merge --candidates 40
+npm run cli -- simulate --format territory --seed territory-elemental-neon-8 --out out
 npm run studio
 ```
 
@@ -33,6 +35,20 @@ npm run studio
    the skin groove and soft ticks on hard collisions. Simulation math is
    engine-deterministic, so the battle mined and scored in Node is exactly
    the battle Chromium renders.
+
+## Formats
+
+- `swarm` — three factions convert each other on collision until one remains.
+- `merge` — balls drop into a neon circle; same tiers merge and evolve
+  house → village → town → city → country → empire → planet.
+- `orb` — eight orbs bounce in a shrinking circle; hard hits deal damage and
+  score, eliminations are announced, last orb wins.
+- `territory` — two balls paint a grid; speed/splash/paint-bomb power-ups
+  swing the percentage until the buzzer.
+
+Each format has deterministic simulation, seed mining, procedural audio from
+its event log, a Remotion composition (`SwarmBattle`, `MergeLadder`,
+`OrbArena`, `TerritoryPaint`) and CLI `mine`/`simulate` support.
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.

@@ -5,10 +5,10 @@ Status: `[x]` done, `[~]` in progress, `[ ]` planned.
 
 ## Engines and formats
 
-- [~] Swarm conversion — elemental RPS, classic RPS (skins ready)
-- [ ] Merge evolution ladder (countries, sizes, tiers) with neon container
-- [ ] Orb arena elimination (score, trails, announced eliminations)
-- [ ] Territory paint battle with power-ups
+- [x] Swarm conversion — elemental RPS, classic RPS (skins ready; smooth occasional camera, B+C elemental audio approved for now)
+- [x] Merge evolution ladder (house → planet tiers) with neon container
+- [x] Orb arena elimination (score, trails, announced eliminations, shrinking arena)
+- [x] Territory paint battle with power-ups (speed, splash, paint bomb)
 - [ ] Radial springs escalation
 - [ ] Flag color-breakdown guess
 - [ ] Odd-one-out grid puzzle
