@@ -28,7 +28,7 @@ export const Root: React.FC = () => {
             props.seed,
             false,
           );
-          return { durationInFrames: Math.ceil(result.durationSec * FPS) };
+          return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
         }}
       />
       <Composition
@@ -41,7 +41,7 @@ export const Root: React.FC = () => {
         defaultProps={{ format: "merge", skinId: "elemental-neon", seed: "merge-test-11" } as FormatBattleProps}
         calculateMetadata={({ props }: { props: FormatBattleProps }) => {
           const result = simulateFormat("merge", props.skinId, props.seed, false);
-          return { durationInFrames: Math.ceil(result.durationSec * FPS) };
+          return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
         }}
       />
       <Composition
@@ -54,7 +54,7 @@ export const Root: React.FC = () => {
         defaultProps={{ format: "orb", skinId: "world-leaders", seed: "orb-test-0" } as FormatBattleProps}
         calculateMetadata={({ props }: { props: FormatBattleProps }) => {
           const result = simulateFormat("orb", props.skinId, props.seed, false);
-          return { durationInFrames: Math.ceil(result.durationSec * FPS) };
+          return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
         }}
       />
       <Composition
@@ -67,7 +67,7 @@ export const Root: React.FC = () => {
         defaultProps={{ format: "territory", skinId: "elemental-neon", seed: "territory-test-3" } as FormatBattleProps}
         calculateMetadata={({ props }: { props: FormatBattleProps }) => {
           const result = simulateFormat("territory", props.skinId, props.seed, false);
-          return { durationInFrames: Math.ceil(result.durationSec * FPS) };
+          return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
         }}
       />
     </>

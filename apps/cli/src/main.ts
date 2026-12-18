@@ -161,7 +161,17 @@ if (command === "formats") {
     };
   };
 
-  const { durationSec, events, summary: formatSummary } = run();
+  const { durationSec: simDurationSec, events: simEvents, summary: formatSummary } = run();
+  const directorOffsetSec = format === "swarm" ? 0 : 2.2;
+  const durationSec = simDurationSec + directorOffsetSec;
+  const events =
+    directorOffsetSec === 0
+      ? simEvents
+      : [
+          { timeSec: 0.12, type: "story" as const, intensity: 1, label: "HOW DID WE GET HERE?" },
+          { timeSec: 1.45, type: "milestone" as const, intensity: 0.9, label: "REWIND" },
+          ...simEvents.map((event) => ({ ...event, timeSec: event.timeSec + directorOffsetSec })),
+        ];
   const summary = {
     format,
     skinId: skin.id,

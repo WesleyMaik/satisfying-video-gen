@@ -155,52 +155,142 @@ function quantize(timeSec: number, profile: AudioProfile): number {
   return Math.round(timeSec / sixteenth) * sixteenth;
 }
 
-function addGroove(mix: Float32Array, durationSec: number, profile: AudioProfile, noise: () => number): void {
+function chipNote(
+  mix: Float32Array,
+  startSec: number,
+  frequencyHz: number,
+  durationSec: number,
+  waveform: Waveform,
+  gain: number,
+  duty = 0.5,
+): void {
+  const length = Math.max(1, Math.floor(durationSec * SAMPLE_RATE));
+  const samples = new Float32Array(length);
+  let phase = 0;
+  for (let i = 0; i < length; i += 1) {
+    phase += frequencyHz / SAMPLE_RATE;
+    const cycle = phase - Math.floor(phase);
+    const raw =
+      waveform === "square" ? (cycle < duty ? 0.72 : -0.72) : oscillator(waveform, phase);
+    const attack = Math.min(1, i / (SAMPLE_RATE * 0.004));
+    const release = Math.exp(-2.4 * (i / length));
+    samples[i] = raw * attack * release;
+  }
+  addSamples(mix, startSec, lowpass(samples, waveform === "square" ? 0.62 : 0.85), gain);
+}
+
+function noiseHit(
+  mix: Float32Array,
+  startSec: number,
+  durationSec: number,
+  gain: number,
+  noise: () => number,
+  brightness = 0.5,
+): void {
+  const length = Math.max(1, Math.floor(durationSec * SAMPLE_RATE));
+  const samples = new Float32Array(length);
+  let state = 0;
+  let previous = 0;
+  for (let i = 0; i < length; i += 1) {
+    const white = noise();
+    state += brightness * (white - state);
+    samples[i] = (state * 0.7 + (white - previous) * 0.45) * Math.exp(-6 * (i / length));
+    previous = white;
+  }
+  addSamples(mix, startSec, samples, gain);
+}
+
+/**
+ * Synthesizes an actual chiptune track under the event SFX: a I-V-vi-IV
+ * chord loop with square-wave arpeggios, a call-and-response lead motif,
+ * triangle bass and noise drums. Intensity rises across the video so the
+ * final stretch feels like a boss fight instead of a looped groove.
+ */
+function addChiptuneMusic(
+  mix: Float32Array,
+  durationSec: number,
+  profile: AudioProfile,
+  noise: () => number,
+): void {
   const groove = profile.groove;
   if (!groove) return;
   const beatSec = 60 / groove.bpm;
-  const bassPattern = [0, -1, 0, -1, 7, -1, 5, -1];
-  for (let beat = 0; beat * beatSec < durationSec; beat += 1) {
-    const timeSec = beat * beatSec;
-    const fade = Math.min(1, timeSec / 1.5, Math.max(0, (durationSec - timeSec) / 2));
-    if (groove.kickGain > 0) {
+  const stepSec = beatSec / 4;
+  const chordRoots = [0, 7, 9, 5];
+  const chordTones = [0, 4, 7, 12, 16, 19, 24];
+  const leadMotif = [4, -1, 5, 4, 2, -1, 3, 4, 5, -1, 7, 5, 4, 3, 2, -1];
+  const bassPattern = [0, 0, 12, 0, 0, 7, 12, 10];
+  const totalSteps = Math.floor(durationSec / stepSec);
+
+  for (let step = 0; step < totalSteps; step += 1) {
+    const timeSec = step * stepSec;
+    const progress = timeSec / Math.max(1, durationSec);
+    const fade = Math.min(1, timeSec / 0.8, Math.max(0, (durationSec - timeSec) / 1.6));
+    if (fade <= 0) continue;
+    const intensity = 0.55 + Math.min(0.45, progress * 0.6);
+    const bar = Math.floor(step / 16);
+    const stepInBar = step % 16;
+    const chordRoot = chordRoots[bar % chordRoots.length] ?? 0;
+    const rootHz = profile.scaleRootHz * Math.pow(2, chordRoot / 12);
+
+    if (stepInBar % 4 === 0) {
       addNote(
         mix,
         timeSec,
-        58,
-        { waveform: "sine", instrument: "drum", baseHz: 58, decaySec: 0.22, gain: groove.kickGain, pitchBend: 1 },
+        54,
+        { waveform: "sine", instrument: "drum", baseHz: 54, decaySec: 0.24, gain: groove.kickGain * 1.25, pitchBend: 1 },
         fade,
         noise,
       );
     }
-    if (groove.hatGain > 0) {
-      const hat = new Float32Array(Math.floor(0.045 * SAMPLE_RATE));
-      let previous = 0;
-      for (let i = 0; i < hat.length; i += 1) {
-        const white = noise();
-        hat[i] = (white - previous) * Math.exp(-7 * (i / hat.length));
-        previous = white;
-      }
-      addSamples(mix, timeSec + beatSec / 2, hat, groove.hatGain * fade);
+    if (stepInBar === 4 || stepInBar === 12) {
+      noiseHit(mix, timeSec, 0.13, 0.16 * intensity * fade, noise, 0.42);
     }
-    const semitone = bassPattern[beat % bassPattern.length] ?? -1;
-    if (groove.bassGain > 0 && semitone >= 0) {
-      addNote(
+    if (stepInBar % 2 === 0) {
+      noiseHit(
         mix,
         timeSec,
-        (profile.scaleRootHz / 2) * Math.pow(2, semitone / 12),
-        {
-          waveform: "triangle",
-          instrument: "pluck",
-          baseHz: profile.scaleRootHz / 2,
-          decaySec: beatSec * 0.9,
-          gain: groove.bassGain,
-          pitchBend: 1,
-          brightness: 0.5,
-        },
-        fade,
+        0.04,
+        groove.hatGain * (stepInBar % 4 === 2 ? 1.5 : 0.8) * fade,
         noise,
+        0.85,
       );
+    }
+    if (stepInBar % 2 === 0) {
+      const bassSemitone = bassPattern[(stepInBar / 2) % bassPattern.length] ?? 0;
+      chipNote(
+        mix,
+        timeSec,
+        (rootHz / 2) * Math.pow(2, bassSemitone / 12),
+        stepSec * 1.9,
+        "triangle",
+        groove.bassGain * 0.85 * fade,
+      );
+    }
+    const arpTone = chordTones[(step * 2 + bar) % chordTones.length] ?? 0;
+    chipNote(
+      mix,
+      timeSec,
+      rootHz * Math.pow(2, arpTone / 12),
+      stepSec * 0.92,
+      "square",
+      0.055 * intensity * fade,
+      0.25,
+    );
+    const leadStep = leadMotif[stepInBar] ?? -1;
+    if (leadStep >= 0 && progress > 0.06) {
+      chipNote(
+        mix,
+        timeSec,
+        scaleNote(profile, leadStep + (bar % 4 === 3 ? 2 : 0)) * 2,
+        stepSec * 1.7,
+        "square",
+        0.022 * intensity * fade,
+        0.5,
+      );
+    }
+    if (progress > 0.78 && stepInBar % 2 === 1) {
+      chipNote(mix, timeSec, rootHz * 4, stepSec * 0.7, "square", 0.035 * fade, 0.125);
     }
   }
 }
@@ -220,8 +310,11 @@ function addReverb(mix: Float32Array, mixAmount: number): void {
  * Renders a mono audio stem from simulation events and a skin audio profile.
  *
  * Conversion notes climb the skin scale and, when a groove is configured,
- * quantize to its sixteenth-note grid over a kick/hat/bass bed, so a
- * takeover sounds like music. Hard physical collisions add soft ticks whose
+ * quantize to its sixteenth-note grid over a synthesized chiptune track
+ * (chord loop, arpeggios, triangle bass, noise drums), while collisions,
+ * conversions and merges advance an original event-driven lead melody note
+ * by note, so the physics itself plays the song, so a
+ * takeover sounds like music. Hard physical collisions add ticks whose
  * gain follows impact speed. Ambience is a slow pad under everything;
  * victory is a short scale arpeggio.
  *
@@ -253,7 +346,7 @@ export function renderEventAudio(
     }
   }
 
-  addGroove(mix, durationSec, profile, noise);
+  addChiptuneMusic(mix, durationSec, profile, noise);
 
   const firstEventSec = events[0]?.timeSec ?? 0;
   if (firstEventSec > 1.2) {
@@ -270,13 +363,35 @@ export function renderEventAudio(
     );
   }
 
+  const eventMelody = [
+    7, 5, 4, 5, 7, 9, 7, 5, 4, 5, 7, 7, 5, 4, 2, 4, 7, 5, 4, 5, 7, 9, 11, 9,
+    7, 5, 4, 5, 4, 2, 0, 2,
+  ];
+  let melodyStep = 0;
+  let lastMelodySec = -Infinity;
+  const playEventMelody = (timeSec: number, intensity: number, octave = 2): void => {
+    if (timeSec - lastMelodySec < 0.055) return;
+    lastMelodySec = timeSec;
+    const step = eventMelody[melodyStep % eventMelody.length] ?? 0;
+    melodyStep += 1;
+    chipNote(
+      mix,
+      quantize(timeSec, profile),
+      scaleNote(profile, step) * octave,
+      0.24,
+      "square",
+      0.085 + intensity * 0.075,
+      0.25,
+    );
+  };
+
   let lastConvertSec = -Infinity;
   let lastCollisionSec = -Infinity;
   let convertStep = 0;
   for (const event of events) {
     switch (event.type) {
       case "collide": {
-        const gain = (profile.collisionGain ?? 0.08) * event.intensity;
+        const gain = (profile.collisionGain ?? 0.08) * 1.9 * event.intensity;
         if (gain <= 0 || event.timeSec - lastCollisionSec < COLLISION_THROTTLE_SEC) break;
         lastCollisionSec = event.timeSec;
         const tick = new Float32Array(Math.floor(0.035 * SAMPLE_RATE));
@@ -288,6 +403,7 @@ export function renderEventAudio(
             Math.exp(-8 * (i / tick.length));
         }
         addSamples(mix, event.timeSec, tick, gain);
+        playEventMelody(event.timeSec, event.intensity);
         break;
       }
       case "convert": {
@@ -295,6 +411,7 @@ export function renderEventAudio(
         lastConvertSec = event.timeSec;
         const step = convertStep % (profile.scaleSemitones.length * 2);
         convertStep += 1;
+        playEventMelody(event.timeSec, event.intensity);
         addNote(
           mix,
           quantize(event.timeSec, profile),
@@ -305,19 +422,72 @@ export function renderEventAudio(
         );
         break;
       }
-      case "eliminate-faction":
-        addNote(mix, event.timeSec, profile.sfx.eliminateFaction.baseHz, profile.sfx.eliminateFaction, 1, noise);
+      case "eliminate-faction": {
+        addNote(mix, event.timeSec, profile.sfx.eliminateFaction.baseHz, profile.sfx.eliminateFaction, 1.35, noise);
+        noiseHit(mix, event.timeSec, 0.34, 0.34, noise, 0.3);
+        chipNote(mix, event.timeSec, scaleNote(profile, 7), 0.42, "square", 0.12, 0.5);
+        chipNote(mix, event.timeSec + 0.13, scaleNote(profile, 3), 0.42, "square", 0.12, 0.5);
+        chipNote(mix, event.timeSec + 0.26, scaleNote(profile, 0), 0.55, "square", 0.13, 0.5);
         break;
-      case "milestone":
-      case "power-up":
-      case "merge":
-        addNote(mix, quantize(event.timeSec, profile), scaleNote(profile, 4), profile.sfx.milestone, 0.8, noise);
-        break;
-      case "victory":
-        for (let i = 0; i < 5; i += 1) {
-          addNote(mix, quantize(event.timeSec + i * 0.14, profile), scaleNote(profile, i + 2), profile.sfx.victory, 1, noise);
+      }
+      case "merge": {
+        playEventMelody(event.timeSec, Math.min(1, event.intensity + 0.25));
+        const at = quantize(event.timeSec, profile);
+        const step = 2 + Math.round(event.intensity * 6);
+        addNote(mix, at, scaleNote(profile, step), profile.sfx.milestone, 1.15, noise);
+        chipNote(mix, at, scaleNote(profile, step) * 2, 0.22, "square", 0.09 + event.intensity * 0.08, 0.25);
+        addNote(
+          mix,
+          at,
+          66,
+          { waveform: "sine", instrument: "drum", baseHz: 66, decaySec: 0.3, gain: 0.32 + event.intensity * 0.3, pitchBend: 1 },
+          1,
+          noise,
+        );
+        if (event.intensity > 0.55) {
+          for (let i = 0; i < 3; i += 1) {
+            chipNote(mix, at + i * 0.055, scaleNote(profile, step + i * 2) * 2, 0.18, "square", 0.08, 0.125);
+          }
         }
         break;
+      }
+      case "power-up": {
+        playEventMelody(event.timeSec, 1);
+        const at = quantize(event.timeSec, profile);
+        for (let i = 0; i < 6; i += 1) {
+          chipNote(mix, at + i * 0.045, scaleNote(profile, i) * 2, 0.16, "square", 0.1, 0.25);
+        }
+        addNote(mix, at + 0.27, scaleNote(profile, 7) * 2, profile.sfx.milestone, 1.1, noise);
+        noiseHit(mix, at, 0.28, 0.1, noise, 0.8);
+        break;
+      }
+      case "story": {
+        const at = quantize(event.timeSec, profile);
+        chipNote(mix, at, scaleNote(profile, 0) * 2, 0.34, "square", 0.11, 0.5);
+        chipNote(mix, at + 0.11, scaleNote(profile, 4) * 2, 0.34, "square", 0.11, 0.5);
+        chipNote(mix, at + 0.22, scaleNote(profile, 7) * 2, 0.5, "square", 0.13, 0.5);
+        addNote(
+          mix,
+          at,
+          58,
+          { waveform: "sine", instrument: "drum", baseHz: 58, decaySec: 0.4, gain: 0.45, pitchBend: 1 },
+          1,
+          noise,
+        );
+        break;
+      }
+      case "milestone":
+        addNote(mix, quantize(event.timeSec, profile), scaleNote(profile, 4), profile.sfx.milestone, 1.05, noise);
+        chipNote(mix, quantize(event.timeSec, profile), scaleNote(profile, 7) * 2, 0.24, "square", 0.08, 0.25);
+        break;
+      case "victory": {
+        for (let i = 0; i < 8; i += 1) {
+          addNote(mix, quantize(event.timeSec + i * 0.13, profile), scaleNote(profile, i + 2), profile.sfx.victory, 1.15, noise);
+          chipNote(mix, quantize(event.timeSec + i * 0.13, profile), scaleNote(profile, i + 2) * 2, 0.3, "square", 0.09, 0.5);
+        }
+        noiseHit(mix, event.timeSec, 0.5, 0.16, noise, 0.75);
+        break;
+      }
     }
   }
 
@@ -332,13 +502,13 @@ export function renderEventAudio(
   }
   if (peak > 0) {
     const rms = Math.sqrt(sumSquares / mix.length);
-    const drive = Math.min(3.2, 0.19 / Math.max(rms, 0.001));
+    const drive = Math.min(3.6, 0.235 / Math.max(rms, 0.001));
     let compressedPeak = 0;
     for (let i = 0; i < mix.length; i += 1) {
       mix[i] = Math.tanh((mix[i] ?? 0) * drive);
       compressedPeak = Math.max(compressedPeak, Math.abs(mix[i] ?? 0));
     }
-    const normalize = 0.8 / Math.max(compressedPeak, 0.001);
+    const normalize = 0.89 / Math.max(compressedPeak, 0.001);
     for (let i = 0; i < mix.length; i += 1) {
       mix[i] = (mix[i] ?? 0) * normalize;
     }

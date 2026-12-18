@@ -36,8 +36,8 @@ export const TERRITORY_POWER_UPS = [
 const STEP_SEC = 1 / 30;
 const SUBSTEPS = 2;
 const VICTORY_TAIL_SEC = 2.5;
-const BASE_SPEED = 335;
-const BASE_PAINT_RADIUS = 60;
+const BASE_SPEED = 402;
+const BASE_PAINT_RADIUS = 66;
 
 interface TerritoryBall {
   factionIndex: number;
@@ -71,6 +71,8 @@ export interface TerritoryResult {
     leadChanges: number;
     powerUpsCollected: number;
     closestMarginPercent: number;
+    storyBeats: number;
+    lateLeadChanges: number;
   };
 }
 
@@ -125,6 +127,15 @@ export function simulateTerritory(
   let closestMarginPercent = 100;
   const milestoneAt = [0.3, 0.55, 0.8].map((fraction) => TERRITORY_INTRO_SEC + battleSec * fraction);
   let nextMilestone = 0;
+  let storyBeats = 0;
+  let lateLeadChanges = 0;
+  const storySeen = new Set<string>();
+  const story = (key: string, label: string, position?: Vec2): void => {
+    if (storySeen.has(key)) return;
+    storySeen.add(key);
+    storyBeats += 1;
+    events.push({ timeSec, type: "story", position, intensity: 0.9, label });
+  };
 
   const percents = (): [number, number] => {
     let owned0 = 0;
@@ -155,7 +166,7 @@ export function simulateTerritory(
     balls.forEach((ball, index) => {
       flat[index * 3] = ball.position.x;
       flat[index * 3 + 1] = ball.position.y;
-      flat[index * 3 + 2] = timeSec < ball.splashUntilSec ? 98 : BASE_PAINT_RADIUS;
+      flat[index * 3 + 2] = timeSec < ball.splashUntilSec ? 118 : BASE_PAINT_RADIUS;
     });
     snapshots.push({
       timeSec,
@@ -181,7 +192,7 @@ export function simulateTerritory(
       }
 
       for (const ball of balls) {
-        const targetSpeed = timeSec < ball.speedUntilSec ? BASE_SPEED * 1.5 : BASE_SPEED;
+        const targetSpeed = timeSec < ball.speedUntilSec ? BASE_SPEED * 1.65 : BASE_SPEED;
         const currentSpeed = vectorLength(ball.velocity.x, ball.velocity.y) || targetSpeed;
         const relaxed = currentSpeed + (targetSpeed - currentSpeed) * Math.min(1, dtSec * 1.4);
         const turn = deterministicSinCos(rng.range(-0.22, 0.22) * dtSec);
@@ -218,7 +229,7 @@ export function simulateTerritory(
 
         paintDisc(
           ball.position,
-          timeSec < ball.splashUntilSec ? 98 : BASE_PAINT_RADIUS,
+          timeSec < ball.splashUntilSec ? 118 : BASE_PAINT_RADIUS,
           ball.factionIndex,
         );
 
@@ -228,9 +239,13 @@ export function simulateTerritory(
             TERRITORY_BALL_RADIUS + 26
         ) {
           const kind = TERRITORY_POWER_UPS[powerUp.typeIndex];
+          const currentPercents = percents();
+          if ((currentPercents[ball.factionIndex] ?? 50) < 47) {
+            story("comeback-power", "COMEBACK POWER-UP!", { x: powerUp.x, y: powerUp.y });
+          }
           if (kind?.id === "speed") ball.speedUntilSec = timeSec + 5;
           if (kind?.id === "splash") ball.splashUntilSec = timeSec + 6;
-          if (kind?.id === "bomb") paintDisc(ball.position, 155, ball.factionIndex);
+          if (kind?.id === "bomb") paintDisc(ball.position, 178, ball.factionIndex);
           events.push({
             timeSec,
             type: "power-up",
@@ -289,7 +304,25 @@ export function simulateTerritory(
 
     const [percent0, percent1] = percents();
     const currentLeader = percent0 === percent1 ? leader : percent0 > percent1 ? 0 : 1;
-    if (leader !== -1 && currentLeader !== leader) leadChanges += 1;
+    if (leader !== -1 && currentLeader !== leader) {
+      leadChanges += 1;
+      if (timeSec > TERRITORY_INTRO_SEC + battleSec * 0.62) {
+        lateLeadChanges += 1;
+        story(`plot-twist-${Math.min(2, lateLeadChanges)}`, "PLOT TWIST!", {
+          x: TERRITORY_ARENA.width / 2,
+          y: TERRITORY_ARENA.height / 2,
+        });
+      }
+    }
+    if (
+      timeSec > TERRITORY_INTRO_SEC + battleSec * 0.82 &&
+      Math.abs(percent0 - percent1) < 3
+    ) {
+      story("photo-finish", "PHOTO FINISH?!", {
+        x: TERRITORY_ARENA.width / 2,
+        y: TERRITORY_ARENA.height / 2,
+      });
+    }
     leader = currentLeader;
     if (timeSec > TERRITORY_INTRO_SEC + battleSec * 0.5) {
       closestMarginPercent = Math.min(closestMarginPercent, Math.abs(percent0 - percent1));
@@ -329,6 +362,8 @@ export function simulateTerritory(
       leadChanges,
       powerUpsCollected,
       closestMarginPercent,
+      storyBeats,
+      lateLeadChanges,
     },
   };
 }
@@ -339,7 +374,9 @@ export function scoreTerritoryResult(result: TerritoryResult): number {
   return (
     -margin * 1.6 +
     Math.min(result.stats.leadChanges, 14) * 2.2 +
-    result.stats.powerUpsCollected * 3 -
+    result.stats.powerUpsCollected * 3 +
+    result.stats.storyBeats * 8 +
+    result.stats.lateLeadChanges * 5 -
     Math.abs(result.durationSec - result.params.targetDurationSec)
   );
 }

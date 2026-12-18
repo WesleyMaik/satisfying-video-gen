@@ -13,7 +13,7 @@ export const swarmParamsSchema = z.object({
   skinId: z.string().default("elemental-neon"),
   agentsPerFaction: z.number().int().min(5).max(200).default(60),
   /** Speed in arena units per second. */
-  speed: z.number().positive().default(175),
+  speed: z.number().positive().default(210),
   /** Probability that a predator-prey collision converts the prey. */
   conversionChancePerCollision: z.number().min(0).max(1).default(0.45),
   targetDurationSec: z.number().positive().default(60),

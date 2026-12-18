@@ -80,6 +80,8 @@ export interface OrbResult {
     eliminations: number;
     firstEliminationSec: number | null;
     winnerScore: number;
+    storyBeats: number;
+    winnerHealthPercent: number;
     finalHealth: number[];
     finalScores: number[];
   };
@@ -105,8 +107,8 @@ export function simulateOrb(
     const radial = deterministicSinCos(angle);
     const tangent = deterministicSinCos(angle + Math.PI / 2);
     const direction = rng.chance(0.5) ? 1 : -1;
-    const speed = rng.range(300, 395);
-    const radialSpeed = rng.range(-170, 60);
+    const speed = rng.range(360, 475);
+    const radialSpeed = rng.range(-205, 72);
     orbs.push({
       index,
       position: {
@@ -117,7 +119,7 @@ export function simulateOrb(
         x: tangent.cos * speed * direction + radial.cos * radialSpeed,
         y: tangent.sin * speed * direction + radial.sin * radialSpeed,
       },
-      health: 280,
+      health: 340,
       score: 0,
       alive: true,
       nextMilestone: 50,
@@ -131,6 +133,14 @@ export function simulateOrb(
   let eliminations = 0;
   let firstEliminationSec: number | null = null;
   let winner: number | null = null;
+  let storyBeats = 0;
+  const storySeen = new Set<string>();
+  const story = (key: string, label: string, position?: Vec2): void => {
+    if (storySeen.has(key)) return;
+    storySeen.add(key);
+    storyBeats += 1;
+    events.push({ timeSec, type: "story", position, intensity: 0.9, label });
+  };
 
   const arenaRadiusAt = (atSec: number): number => {
     const elapsed = atSec - ORB_INTRO_SEC;
@@ -145,7 +155,7 @@ export function simulateOrb(
     orbs.forEach((orb, index) => {
       flat[index * 5] = orb.position.x;
       flat[index * 5 + 1] = orb.position.y;
-      flat[index * 5 + 2] = Math.max(0, (orb.health / 280) * 100);
+      flat[index * 5 + 2] = Math.max(0, (orb.health / 340) * 100);
       flat[index * 5 + 3] = orb.score;
       flat[index * 5 + 4] = orb.alive ? 1 : 0;
     });
@@ -163,14 +173,17 @@ export function simulateOrb(
     for (let substep = 0; substep < SUBSTEPS; substep += 1) {
       timeSec += dtSec;
       const elapsed = timeSec - ORB_INTRO_SEC;
-      const targetSpeed = Math.min(435, 305 + elapsed * 2.1);
+      const targetSpeed = Math.min(522, 366 + elapsed * 2.5);
       const arenaRadius = arenaRadiusAt(timeSec);
+      if (elapsed > Math.max(20, params.targetDurationSec * 0.62)) {
+        story("shrink", "ARENA SHRINKING!", { x: ORB_CONTAINER.x, y: ORB_CONTAINER.y });
+      }
 
       for (const orb of orbs) {
         if (!orb.alive) continue;
         const currentSpeed = vectorLength(orb.velocity.x, orb.velocity.y) || targetSpeed;
         const relaxed = currentSpeed + (targetSpeed - currentSpeed) * Math.min(1, dtSec * 0.5);
-        const turn = deterministicSinCos(rng.range(-0.55, 0.55) * dtSec);
+        const turn = deterministicSinCos(rng.range(-0.66, 0.66) * dtSec);
         const scale = relaxed / currentSpeed;
         const vx = orb.velocity.x * scale;
         const vy = orb.velocity.y * scale;
@@ -249,6 +262,27 @@ export function simulateOrb(
           ] as const) {
             defender.health -= damage;
             attacker.score += Math.round(damage);
+            events.push({
+              timeSec,
+              type: "collide",
+              factionIndex: attacker.index,
+              targetFactionIndex: defender.index,
+              position: { ...defender.position },
+              intensity: clamp(damage / 14, 0, 1),
+              label: `-${Math.round(damage)}`,
+              value: damage,
+            });
+            if (
+              defender.health > 0 &&
+              defender.health < 64 &&
+              orbs.filter((orb) => orb.alive).length > 2
+            ) {
+              story(
+                `low-${defender.index}`,
+                `${ORB_IDENTITIES[defender.index]?.label} IS ONE HIT FROM OUT`,
+                { ...defender.position },
+              );
+            }
             if (attacker.score >= attacker.nextMilestone) {
               attacker.nextMilestone += 50;
               events.push({
@@ -320,6 +354,9 @@ export function simulateOrb(
       eliminations,
       firstEliminationSec,
       winnerScore: winner !== null ? (orbs[winner]?.score ?? 0) : 0,
+      storyBeats,
+      winnerHealthPercent:
+        winner !== null ? Math.max(0, ((orbs[winner]?.health ?? 0) / 340) * 100) : 0,
       finalHealth: orbs.map((orb) => Math.max(0, Math.round(orb.health))),
       finalScores: orbs.map((orb) => orb.score),
     },
@@ -332,7 +369,9 @@ export function scoreOrbResult(result: OrbResult): number {
   return (
     -Math.abs(result.durationSec - result.params.targetDurationSec) * 2 +
     Math.min(result.stats.firstEliminationSec ?? 0, 42) * 0.45 +
-    result.stats.eliminations * 4
+    result.stats.eliminations * 4 +
+    result.stats.storyBeats * 7 +
+    (result.stats.winnerHealthPercent < 25 ? 18 : 0)
   );
 }
 

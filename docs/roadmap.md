@@ -24,5 +24,8 @@ Status: `[x]` done, `[~]` in progress, `[ ]` planned.
 - [x] Procedural audio stem from event log
 - [ ] Render pipeline command (video + audio mux + QA checks)
 - [ ] Batch generation with theme calendar and metadata export
+- [x] Event-driven melody: collisions/merges advance an original chiptune
+  lead motif over the synthesized backing track ("guess the song" retention
+  hook; a recognizable licensed theme would need rights clearance first)
 - [ ] Loudness normalization and frame-contact-sheet QA
 - [ ] Remote rendering (Remotion Lambda) for production batches

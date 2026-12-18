@@ -10,7 +10,7 @@ import type { Skin } from "./skin.js";
 export const mergeParamsSchema = z.object({
   skinId: z.string().default("elemental-neon"),
   targetDurationSec: z.number().positive().default(60),
-  spawnIntervalSec: z.number().positive().default(0.62),
+  spawnIntervalSec: z.number().positive().default(0.52),
 });
 
 /** Validated merge parameters. */
@@ -28,7 +28,7 @@ export const MERGE_INTRO_SEC = 1.4;
 const STEP_SEC = 1 / 30;
 const SUBSTEPS = 2;
 const VICTORY_TAIL_SEC = 2.5;
-const GRAVITY = 430;
+const GRAVITY = 620;
 
 /**
  * Evolution ladder from smallest to final form. Labels and glyphs are
@@ -65,6 +65,8 @@ export interface MergeSnapshot {
   counts: number[];
   maxTier: number;
   merges: number;
+  /** Tier of the next ball waiting in the drop cylinder. */
+  nextTier: number;
 }
 
 /** Outcome of a merge simulation. */
@@ -76,7 +78,7 @@ export interface MergeResult {
   reachedFinalForm: boolean;
   snapshots: MergeSnapshot[];
   events: SimEvent[];
-  stats: { merges: number; maxTier: number; finalBalls: number; spawned: number };
+  stats: { merges: number; maxTier: number; finalBalls: number; spawned: number; storyBeats: number; planetAtSec: number | null };
 }
 
 /**
@@ -104,6 +106,16 @@ export function simulateMerge(
   let spawned = 0;
   let maxTier = 0;
   let nextSpawnSec = MERGE_INTRO_SEC;
+  let nextTier = rng.chance(0.28) ? 1 : 0;
+  let storyBeats = 0;
+  let planetAtSec: number | null = null;
+  const storySeen = new Set<string>();
+  const story = (key: string, label: string, position?: Vec2): void => {
+    if (storySeen.has(key)) return;
+    storySeen.add(key);
+    storyBeats += 1;
+    events.push({ timeSec, type: "story", position, intensity: 0.9, label });
+  };
   let timeSec = MERGE_INTRO_SEC;
   let finishedAtSec: number | null = null;
 
@@ -118,7 +130,7 @@ export function simulateMerge(
       flat[index * 4 + 3] = ball.tier;
       counts[ball.tier] = (counts[ball.tier] ?? 0) + 1;
     });
-    snapshots.push({ timeSec, balls: flat, counts, maxTier, merges });
+    snapshots.push({ timeSec, balls: flat, counts, maxTier, merges, nextTier });
   };
   record();
 
@@ -129,15 +141,16 @@ export function simulateMerge(
 
       if (timeSec >= nextSpawnSec && timeSec < spawnUntilSec) {
         nextSpawnSec += params.spawnIntervalSec;
-        const tier = rng.chance(0.28) ? 1 : 0;
+        const tier = nextTier;
+        nextTier = rng.chance(0.28) ? 1 : 0;
         balls.push({
           id: nextId++,
           tier,
           position: {
-            x: MERGE_CONTAINER.x + rng.range(-250, 250),
-            y: MERGE_CONTAINER.y - MERGE_CONTAINER.radius + mergeTierRadius(tier) + 18,
+            x: MERGE_CONTAINER.x + rng.range(-26, 26),
+            y: 86,
           },
-          velocity: { x: rng.range(-80, 80), y: 30 },
+          velocity: { x: rng.range(-36, 36), y: 90 },
           ageSec: 0,
         });
         spawned += 1;
@@ -150,14 +163,20 @@ export function simulateMerge(
         ball.velocity.x *= damping;
         ball.velocity.y *= damping;
         const speed = vectorLength(ball.velocity.x, ball.velocity.y);
-        if (speed > 640) {
-          ball.velocity.x *= 640 / speed;
-          ball.velocity.y *= 640 / speed;
+        if (speed > 770) {
+          ball.velocity.x *= 770 / speed;
+          ball.velocity.y *= 770 / speed;
         }
         ball.position.x += ball.velocity.x * dtSec;
         ball.position.y += ball.velocity.y * dtSec;
 
         const radius = mergeTierRadius(ball.tier);
+        if (ball.position.y < 205 && Math.abs(ball.position.x - MERGE_CONTAINER.x) < 78) {
+          const chuteHalf = Math.max(8, 58 - radius);
+          ball.position.x =
+            MERGE_CONTAINER.x +
+            clamp(ball.position.x - MERGE_CONTAINER.x, -chuteHalf, chuteHalf);
+        }
         const dx = ball.position.x - MERGE_CONTAINER.x;
         const dy = ball.position.y - MERGE_CONTAINER.y;
         const distance = vectorLength(dx, dy);
@@ -220,7 +239,7 @@ export function simulateMerge(
           position,
           velocity: {
             x: (a.velocity.x + b.velocity.x) / 2,
-            y: (a.velocity.y + b.velocity.y) / 2 - 130,
+            y: (a.velocity.y + b.velocity.y) / 2 - 165,
           },
           ageSec: 0,
         });
@@ -233,12 +252,25 @@ export function simulateMerge(
           intensity: tier / (MERGE_TIERS.length - 1),
           label: tier >= 3 ? `${MERGE_TIERS[tier]?.label.toUpperCase()}!` : undefined,
         });
-        if (tier >= MERGE_TIERS.length - 1) finishedAtSec = timeSec;
+        if (tier === 5) story("empire", "EMPIRE ENTERS THE CHAT", position);
+        if (tier >= MERGE_TIERS.length - 1) {
+          finishedAtSec = timeSec;
+          planetAtSec = timeSec;
+          story("planet", "IT ACTUALLY HAPPENED?!", position);
+        }
       }
       if (consumed.size > 0) {
         const remaining = balls.filter((_, index) => !consumed.has(index));
         balls.length = 0;
         balls.push(...remaining, ...created);
+      }
+
+      const empireCount = balls.filter((ball) => ball.tier === 5).length;
+      if (empireCount >= 2) {
+        story("two-empires", "TWO EMPIRES. ONE PLANET.", {
+          x: MERGE_CONTAINER.x,
+          y: MERGE_CONTAINER.y,
+        });
       }
 
       // Elastic resolution for everything that did not merge, mass by area.
@@ -312,7 +344,7 @@ export function simulateMerge(
     reachedFinalForm,
     snapshots,
     events,
-    stats: { merges, maxTier, finalBalls: balls.length, spawned },
+    stats: { merges, maxTier, finalBalls: balls.length, spawned, storyBeats, planetAtSec },
   };
 }
 
@@ -322,7 +354,11 @@ export function scoreMergeResult(result: MergeResult): number {
     result.stats.maxTier * 30 +
     result.stats.merges * 1.5 -
     Math.abs(result.durationSec - result.params.targetDurationSec) * 1.5 +
-    (result.reachedFinalForm ? 40 : 0)
+    (result.reachedFinalForm ? 40 : 0) +
+    result.stats.storyBeats * 9 +
+    (result.stats.planetAtSec !== null
+      ? Math.max(0, 24 - Math.abs(result.stats.planetAtSec - result.params.targetDurationSec * 0.88))
+      : 0)
   );
 }
 

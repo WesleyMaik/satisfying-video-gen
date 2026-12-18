@@ -4,7 +4,13 @@ import {
   simulateOrb,
   simulateTerritory,
 } from "@sve/formats";
-import { drawMergeFrame, drawOrbFrame, drawTerritoryFrame } from "@sve/render";
+import {
+  DIRECTOR_TEASER_SEC,
+  drawDirectorOverlay,
+  drawMergeFrame,
+  drawOrbFrame,
+  drawTerritoryFrame,
+} from "@sve/render";
 import { useEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 
@@ -58,14 +64,34 @@ export const FormatBattle: React.FC<FormatBattleProps> = ({ format, skinId, seed
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
-    const timeSec = frame / fps;
+    const videoTimeSec = frame / fps;
     const size = { width, height };
-    if (format === "merge") {
-      drawMergeFrame(ctx, result as ReturnType<typeof simulateMerge>, skin, timeSec, size);
-    } else if (format === "orb") {
-      drawOrbFrame(ctx, result as ReturnType<typeof simulateOrb>, skin, timeSec, size);
+    const victory = [...result.events].reverse().find((event) => event.type === "victory");
+    const climaxSec = Math.max(1.4, (victory?.timeSec ?? result.durationSec - 2.5) - 0.35);
+    const caption =
+      format === "merge"
+        ? "ONE MERGE\nFROM PLANET?!"
+        : format === "orb"
+          ? "LAST ORB\nSTANDING?!"
+          : "PHOTO FINISH?!";
+    const drawAt = (timeSec: number): void => {
+      if (format === "merge") {
+        drawMergeFrame(ctx, result as ReturnType<typeof simulateMerge>, skin, timeSec, size);
+      } else if (format === "orb") {
+        drawOrbFrame(ctx, result as ReturnType<typeof simulateOrb>, skin, timeSec, size);
+      } else {
+        drawTerritoryFrame(ctx, result as ReturnType<typeof simulateTerritory>, skin, timeSec, size);
+      }
+    };
+    if (videoTimeSec < 1.45) {
+      drawAt(climaxSec);
+      drawDirectorOverlay(ctx, skin, size, caption, "teaser", videoTimeSec / 1.45);
+    } else if (videoTimeSec < DIRECTOR_TEASER_SEC) {
+      const progress = (videoTimeSec - 1.45) / (DIRECTOR_TEASER_SEC - 1.45);
+      drawAt(climaxSec + (1.4 - climaxSec) * progress);
+      drawDirectorOverlay(ctx, skin, size, caption, "rewind", progress);
     } else {
-      drawTerritoryFrame(ctx, result as ReturnType<typeof simulateTerritory>, skin, timeSec, size);
+      drawAt(videoTimeSec - DIRECTOR_TEASER_SEC);
     }
   }, [frame, fps, width, height, result, skin, format]);
 

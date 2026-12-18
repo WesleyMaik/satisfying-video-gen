@@ -33,7 +33,7 @@ export const elementalNeonSkin: Skin = {
     scaleSemitones: [0, 2, 4, 7, 9],
     masterGain: 0.9,
     ambience: { chordSemitones: [-12, -5, 0, 4], gain: 0.014, waveform: "sine" },
-    groove: { bpm: 108, kickGain: 0.26, hatGain: 0.06, bassGain: 0.2, quantize: true },
+    groove: { bpm: 140, kickGain: 0.26, hatGain: 0.06, bassGain: 0.2, quantize: true },
     reverbMix: 0.18,
     collisionGain: 0.1,
     sfx: {
@@ -78,7 +78,7 @@ export const classicRpsSkin: Skin = {
     scaleSemitones: [0, 2, 4, 7, 9],
     masterGain: 0.85,
     ambience: { chordSemitones: [-12, -8, -5, 0], gain: 0.012, waveform: "triangle" },
-    groove: { bpm: 112, kickGain: 0.3, hatGain: 0.06, bassGain: 0.24, quantize: true },
+    groove: { bpm: 128, kickGain: 0.3, hatGain: 0.06, bassGain: 0.24, quantize: true },
     reverbMix: 0.1,
     collisionGain: 0.12,
     sfx: {
@@ -126,7 +126,7 @@ export const worldLeadersSkin: Skin = {
     scaleSemitones: [0, 2, 4, 5, 7, 9, 11],
     masterGain: 0.9,
     ambience: { chordSemitones: [-12, -5, 0, 7], gain: 0.01, waveform: "sawtooth" },
-    groove: { bpm: 96, kickGain: 0.5, hatGain: 0.025, bassGain: 0.28, quantize: true },
+    groove: { bpm: 112, kickGain: 0.5, hatGain: 0.025, bassGain: 0.28, quantize: true },
     reverbMix: 0.18,
     collisionGain: 0.14,
     sfx: {
@@ -173,7 +173,7 @@ export const memeArenaSkin: Skin = {
     scaleSemitones: [0, 3, 5, 7, 10],
     masterGain: 0.8,
     ambience: { chordSemitones: [-12, -9, -5, 0], gain: 0.008, waveform: "square" },
-    groove: { bpm: 124, kickGain: 0.38, hatGain: 0.08, bassGain: 0.24, quantize: true },
+    groove: { bpm: 140, kickGain: 0.38, hatGain: 0.08, bassGain: 0.24, quantize: true },
     reverbMix: 0.08,
     collisionGain: 0.12,
     sfx: {

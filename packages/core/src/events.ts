@@ -12,6 +12,7 @@ export type SimEventType =
   | "eliminate-faction"
   | "power-up"
   | "milestone"
+  | "story"
   | "victory";
 
 /**
@@ -35,4 +36,6 @@ export interface SimEvent {
   intensity: number;
   /** Optional on-screen announcement text. */
   label?: string;
+  /** Optional numeric payload, for example damage dealt by a hit. */
+  value?: number;
 }
