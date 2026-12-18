@@ -70,6 +70,31 @@ export const Root: React.FC = () => {
           return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
         }}
       />
+      {(
+        [
+          ["RadialSprings", "springs", "elemental-neon", "springs-test-0"],
+          ["FlagGuess", "flag", "elemental-neon", "flag-test-0"],
+          ["DicePuzzle", "dice", "elemental-neon", "dice-test-0"],
+          ["ExponentialRace", "exponential", "elemental-neon", "exponential-test-0"],
+          ["MazeHunter", "maze", "meme-arena", "maze-test-7"],
+          ["MathRace", "mathrace", "elemental-neon", "mathrace-test-6"],
+        ] as const
+      ).map(([id, format, skinId, seed]) => (
+        <Composition
+          key={id}
+          id={id}
+          component={FormatBattle}
+          width={1080}
+          height={1920}
+          fps={FPS}
+          durationInFrames={60 * FPS}
+          defaultProps={{ format, skinId, seed } as FormatBattleProps}
+          calculateMetadata={({ props }: { props: FormatBattleProps }) => {
+            const result = simulateFormat(format, props.skinId, props.seed, false);
+            return { durationInFrames: Math.ceil((result.durationSec + 2.2) * FPS) };
+          }}
+        />
+      ))}
     </>
   );
 };

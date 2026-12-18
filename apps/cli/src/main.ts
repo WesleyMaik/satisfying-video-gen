@@ -1,16 +1,34 @@
 import { encodeWav, renderEventAudio } from "@sve/audio";
 import {
   createBuiltinSkinRegistry,
+  describeDice,
+  describeExponential,
+  describeFlag,
+  describeMathRace,
+  describeMaze,
   describeMerge,
   describeOrb,
+  describeSprings,
   describeSwarm,
   describeTerritory,
+  mineDiceSeeds,
+  mineExponentialSeeds,
+  mineFlagSeeds,
+  mineMathRaceSeeds,
+  mineMazeSeeds,
   mineMergeSeeds,
   mineOrbSeeds,
+  mineSpringsSeeds,
   mineSwarmSeeds,
   mineTerritorySeeds,
+  simulateDice,
+  simulateExponential,
+  simulateFlag,
+  simulateMathRace,
+  simulateMaze,
   simulateMerge,
   simulateOrb,
+  simulateSprings,
   simulateSwarm,
   simulateTerritory,
   type Skin,
@@ -32,7 +50,7 @@ function flag(name: string, fallback: string): string {
   return index >= 0 ? (process.argv[index + 1] ?? fallback) : fallback;
 }
 
-const FORMATS = ["swarm", "merge", "orb", "territory"] as const;
+const FORMATS = ["swarm", "merge", "orb", "territory", "springs", "flag", "dice", "exponential", "maze", "mathrace"] as const;
 type FormatId = (typeof FORMATS)[number];
 
 function formatFlag(): FormatId {
@@ -56,7 +74,7 @@ if (command === "formats") {
   }
 } else if (command === "mine") {
   const format = formatFlag();
-  const skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : "elemental-neon"));
+  const skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : format === "maze" ? "meme-arena" : "elemental-neon"));
   const candidates = Number(flag("candidates", "40"));
   const target = Number(flag("target", "60"));
   const prefix = flag("prefix", `${format}-${skin.id}`);
@@ -85,6 +103,19 @@ if (command === "formats") {
         `${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\twinner=${entry.winnerIndex ?? "-"}\teliminations=${entry.eliminations}\tfirstElimination=${entry.firstEliminationSec?.toFixed(1) ?? "-"}s`,
       );
     }
+  } else if (format === "springs" || format === "flag" || format === "dice" || format === "exponential" || format === "maze" || format === "mathrace") {
+    const miners = {
+      springs: mineSpringsSeeds,
+      flag: mineFlagSeeds,
+      dice: mineDiceSeeds,
+      exponential: mineExponentialSeeds,
+      maze: mineMazeSeeds,
+      mathrace: mineMathRaceSeeds,
+    } as const;
+    const mined = miners[format]({ skinId: skin.id, targetDurationSec: target }, prefix, candidates);
+    for (const entry of mined.slice(0, 10)) {
+      console.log(`${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\t${JSON.stringify(entry)}`);
+    }
   } else {
     const mined = mineTerritorySeeds(
       { skinId: skin.id, targetDurationSec: target },
@@ -99,7 +130,7 @@ if (command === "formats") {
   }
 } else if (command === "simulate") {
   const format = formatFlag();
-  const skin: Skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : "elemental-neon"));
+  const skin: Skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : format === "maze" ? "meme-arena" : "elemental-neon"));
   const seed = flag("seed", `${format}-${skin.id}-0`);
   const outDir = flag("out", "out");
 
@@ -146,6 +177,37 @@ if (command === "formats") {
         },
       };
     }
+    if (format === "springs" || format === "flag" || format === "dice" || format === "exponential" || format === "maze" || format === "mathrace") {
+      const simulators = {
+        springs: simulateSprings,
+        flag: simulateFlag,
+        dice: simulateDice,
+        exponential: simulateExponential,
+        maze: simulateMaze,
+        mathrace: simulateMathRace,
+      } as const;
+      const describers = {
+        springs: describeSprings,
+        flag: describeFlag,
+        dice: describeDice,
+        exponential: describeExponential,
+        maze: describeMaze,
+        mathrace: describeMathRace,
+      } as const;
+      const result = simulators[format]({ skinId: skin.id }, seed, false) as {
+        durationSec: number;
+        events: Parameters<typeof renderEventAudio>[0];
+        stats: Record<string, unknown>;
+      };
+      return {
+        durationSec: result.durationSec,
+        events: result.events,
+        summary: {
+          stats: result.stats,
+          metadata: (describers[format] as (skin: Skin, result: never) => unknown)(skin, result as never),
+        },
+      };
+    }
     const result = simulateSwarm({ skinId: skin.id }, seed, false);
     return {
       durationSec: result.durationSec,
@@ -188,6 +250,6 @@ if (command === "formats") {
   console.log(JSON.stringify({ ...summary, summaryPath, audioPath }, null, 2));
 } else {
   console.log(
-    "Usage: cli <formats|skins|mine|simulate> [--format swarm|merge|orb|territory] [--skin id] [--seed seed] [--candidates n] [--target sec] [--out dir]",
+    "Usage: cli <formats|skins|mine|simulate> [--format swarm|merge|orb|territory|springs|flag|dice|exponential|maze|mathrace] [--skin id] [--seed seed] [--candidates n] [--target sec] [--out dir]",
   );
 }

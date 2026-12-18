@@ -4,3 +4,4 @@
  */
 export * from "./swarm-frame.js";
 export * from "./formats-frame.js";
+export * from "./arcade-frame.js";

@@ -45,10 +45,18 @@ npm run studio
   score, eliminations are announced, last orb wins.
 - `territory` — two balls paint a grid; speed/splash/paint-bomb power-ups
   swing the percentage until the buzzer.
+- `springs` — a ball bounces in a neon circle; every lap adds two radial
+  springs until overload.
+- `flag` — tubes pour particles into a fictional flag; guess it from the
+  color percentages before it fills.
+- `dice` — one die in an 8×10 grid counts down; comment its coordinate.
+- `exponential` — 1 red multiplies ×10 per floor against ~2,000 orange.
+- `maze` — twelve runners flee a hunter through a maze as water rises.
 
 Each format has deterministic simulation, seed mining, procedural audio from
 its event log, a Remotion composition (`SwarmBattle`, `MergeLadder`,
-`OrbArena`, `TerritoryPaint`) and CLI `mine`/`simulate` support.
+`OrbArena`, `TerritoryPaint`, `RadialSprings`, `FlagGuess`,
+`DicePuzzle`, `ExponentialRace`, `MazeHunter`) and CLI `mine`/`simulate` support.
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.

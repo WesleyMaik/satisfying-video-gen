@@ -1,21 +1,42 @@
 import {
   createBuiltinSkinRegistry,
+  simulateDice,
+  simulateExponential,
+  simulateFlag,
+  simulateMathRace,
+  simulateMaze,
   simulateMerge,
   simulateOrb,
+  simulateSprings,
   simulateTerritory,
 } from "@sve/formats";
 import {
   DIRECTOR_TEASER_SEC,
   drawDirectorOverlay,
+  drawDiceFrame,
+  drawExponentialFrame,
+  drawFlagFrame,
+  drawMathRaceFrame,
+  drawMazeFrame,
   drawMergeFrame,
   drawOrbFrame,
+  drawSpringsFrame,
   drawTerritoryFrame,
 } from "@sve/render";
 import { useEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 
 /** Format identifiers with a Remotion composition in this studio. */
-export type StudioFormatId = "merge" | "orb" | "territory";
+export type StudioFormatId =
+  | "merge"
+  | "orb"
+  | "territory"
+  | "springs"
+  | "flag"
+  | "dice"
+  | "exponential"
+  | "maze"
+  | "mathrace";
 
 /**
  * Props selecting which battle to render: a format, a skin and a seed.
@@ -39,6 +60,18 @@ export function simulateFormat(format: StudioFormatId, skinId: string, seed: str
       return simulateOrb({ skinId }, seed, snapshots);
     case "territory":
       return simulateTerritory({ skinId }, seed, snapshots);
+    case "springs":
+      return simulateSprings({ skinId }, seed, snapshots);
+    case "flag":
+      return simulateFlag({ skinId }, seed, snapshots);
+    case "dice":
+      return simulateDice({ skinId }, seed, snapshots);
+    case "exponential":
+      return simulateExponential({ skinId }, seed, snapshots);
+    case "maze":
+      return simulateMaze({ skinId }, seed, snapshots);
+    case "mathrace":
+      return simulateMathRace({ skinId }, seed, snapshots);
   }
 }
 
@@ -68,19 +101,37 @@ export const FormatBattle: React.FC<FormatBattleProps> = ({ format, skinId, seed
     const size = { width, height };
     const victory = [...result.events].reverse().find((event) => event.type === "victory");
     const climaxSec = Math.max(1.4, (victory?.timeSec ?? result.durationSec - 2.5) - 0.35);
-    const caption =
-      format === "merge"
-        ? "ONE MERGE\nFROM PLANET?!"
-        : format === "orb"
-          ? "LAST ORB\nSTANDING?!"
-          : "PHOTO FINISH?!";
+    const captions: Record<StudioFormatId, string> = {
+      merge: "ONE MERGE\nFROM PLANET?!",
+      orb: "LAST ORB\nSTANDING?!",
+      territory: "PHOTO FINISH?!",
+      springs: "44 SPRINGS?!",
+      flag: "GUESS IT\nBEFORE IT FILLS",
+      dice: "IT WAS HIDING\nIN PLAIN SIGHT",
+      exponential: "WAIT.\nMATH.",
+      maze: "LAST ONE\nSTANDING?!",
+      mathrace: "THE SLOWEST\nWINS?!",
+    };
+    const caption = captions[format];
     const drawAt = (timeSec: number): void => {
       if (format === "merge") {
         drawMergeFrame(ctx, result as ReturnType<typeof simulateMerge>, skin, timeSec, size);
       } else if (format === "orb") {
         drawOrbFrame(ctx, result as ReturnType<typeof simulateOrb>, skin, timeSec, size);
-      } else {
+      } else if (format === "territory") {
         drawTerritoryFrame(ctx, result as ReturnType<typeof simulateTerritory>, skin, timeSec, size);
+      } else if (format === "springs") {
+        drawSpringsFrame(ctx, result as ReturnType<typeof simulateSprings>, skin, timeSec, size);
+      } else if (format === "flag") {
+        drawFlagFrame(ctx, result as ReturnType<typeof simulateFlag>, skin, timeSec, size);
+      } else if (format === "dice") {
+        drawDiceFrame(ctx, result as ReturnType<typeof simulateDice>, skin, timeSec, size);
+      } else if (format === "exponential") {
+        drawExponentialFrame(ctx, result as ReturnType<typeof simulateExponential>, skin, timeSec, size);
+      } else if (format === "maze") {
+        drawMazeFrame(ctx, result as ReturnType<typeof simulateMaze>, skin, timeSec, size);
+      } else {
+        drawMathRaceFrame(ctx, result as ReturnType<typeof simulateMathRace>, skin, timeSec, size);
       }
     };
     if (videoTimeSec < 1.45) {
