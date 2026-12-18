@@ -131,7 +131,7 @@ function particles(ctx: CanvasRenderingContext2D, events: readonly SimEvent[], t
 /** Draws one radial springs frame. */
 export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "SPRING OVERLOAD?", "every lap adds 2 springs · comment your lap");
+  header(ctx, skin, size, "EGG vs SPRINGS", "the egg bounces · every full lap adds 2 springs");
   const { from, to, t, index } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 44px system-ui, sans-serif";
   ctx.fillStyle = skin.palette.accent;
@@ -198,11 +198,19 @@ export function drawFlagFrame(ctx: CanvasRenderingContext2D, result: FlagResult,
   panel(ctx, skin);
   ctx.save(); ctx.beginPath(); ctx.roundRect(ARENA_X, ARENA_Y, ARENA_WIDTH, ARENA_HEIGHT, 36); ctx.clip();
   flag.colors.forEach((color, i) => {
-    const tube = toScreen(180 + i * 280, 0);
-    ctx.fillStyle = color; ctx.globalAlpha = 0.85;
-    ctx.fillRect(tube.x - 42, ARENA_Y + 18, 84, 150);
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.strokeRect(tube.x - 42, ARENA_Y + 18, 84, 150);
+    const cannon = toScreen(180 + i * 280, 0);
+    const aim = Math.sin(timeSec * 1.7 + i * 2.1) * 0.35;
+    ctx.save();
+    ctx.translate(cannon.x, ARENA_Y + 96);
+    ctx.rotate(aim);
+    const barrel = ctx.createLinearGradient(-34, 0, 34, 0);
+    barrel.addColorStop(0, "#334155"); barrel.addColorStop(0.5, "#cbd5e1"); barrel.addColorStop(1, "#1e293b");
+    ctx.fillStyle = barrel;
+    ctx.beginPath(); ctx.roundRect(-34, -78, 68, 150, 18); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.ellipse(0, 72, 34, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    glossyBall(ctx, cannon.x, ARENA_Y + 30, 30, color);
   });
   const flagX = ARENA_X + 92 * SCALE;
   const flagY = ARENA_Y + 330 * SCALE;
@@ -242,7 +250,13 @@ export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult,
       const x = ARENA_X + col * cellW + 10;
       const y = ARENA_Y + row * cellH + 10;
       const isTarget = index === from.targetIndex;
-      ctx.beginPath(); ctx.roundRect(x, y, cellW - 20, cellH - 20, 20);
+      const rollPhase = (timeSec % 1.6) / 1.6;
+      const flip = rollPhase < 0.22 ? Math.abs(Math.cos((rollPhase / 0.22) * Math.PI)) : 1;
+      ctx.save();
+      ctx.translate(x + (cellW - 20) / 2, y + (cellH - 20) / 2);
+      ctx.scale(Math.max(0.18, flip), 1);
+      ctx.translate(-(x + (cellW - 20) / 2), -(y + (cellH - 20) / 2));
+      ctx.beginPath(); ctx.roundRect(x, y, cellW - 20, cellH - 20, 28);
       const dieGradient = ctx.createLinearGradient(x, y, x + cellW, y + cellH);
       dieGradient.addColorStop(0, from.phase === "reveal" && isTarget ? "#fef08a" : "#f8fafc");
       dieGradient.addColorStop(1, from.phase === "reveal" && isTarget ? "#eab308" : "#94a3b8");
@@ -252,11 +266,12 @@ export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult,
       ctx.strokeStyle = from.phase === "reveal" && isTarget ? "#ffffff" : "rgba(255,255,255,0.22)"; ctx.stroke();
       const value = from.values[index] ?? 1;
       for (const [px, py] of pips[value] ?? []) {
-        ctx.beginPath(); ctx.arc(x + (cellW - 20) / 2 + px * 24, y + (cellH - 20) / 2 + py * 24, 10, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(x + (cellW - 20) / 2 + px * 42, y + (cellH - 20) / 2 + py * 42, 17, 0, Math.PI * 2);
         ctx.fillStyle = "#111827"; ctx.fill();
       }
-      ctx.font = "700 20px system-ui, sans-serif"; ctx.fillStyle = "#9aa7bd";
-      ctx.fillText(`${String.fromCharCode(65 + col)}${row + 1}`, x + (cellW - 20) / 2, y + cellH - 28);
+      ctx.font = "700 26px system-ui, sans-serif"; ctx.fillStyle = "#475569";
+      ctx.fillText(`${String.fromCharCode(65 + col)}${row + 1}`, x + (cellW - 20) / 2, y + cellH - 34);
+      ctx.restore();
     }
   }
   border(ctx, skin);
@@ -266,7 +281,7 @@ export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult,
 /** Draws one exponential race frame. */
 export function drawExponentialFrame(ctx: CanvasRenderingContext2D, result: ExponentialResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "1 RED vs 2,000 ORANGE", "red multiplies ×10 every floor · which floor wins?");
+  header(ctx, skin, size, "1 vs 2,000", "red ×10 every floor · orange never grows");
   const { from } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 52px system-ui, sans-serif";
   ctx.fillStyle = "#ef4444"; ctx.fillText(`🔴 ${from.redCount.toLocaleString("en-US")}`, size.width / 2 - 245, 292);
@@ -316,6 +331,13 @@ export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult,
   ctx.save(); ctx.beginPath(); ctx.roundRect(ARENA_X, ARENA_Y, ARENA_WIDTH, ARENA_HEIGHT, 36); ctx.clip();
   const cellW = ARENA_WIDTH / MAZE_GRID.cols;
   const cellH = ARENA_HEIGHT / MAZE_GRID.rows;
+  for (let row = 0; row < MAZE_GRID.rows; row += 1) {
+    for (let col = 0; col < MAZE_GRID.cols; col += 1) {
+      if ((row + col) % 2 === 0) continue;
+      ctx.fillStyle = "rgba(255,255,255,0.045)";
+      ctx.fillRect(ARENA_X + col * cellW, ARENA_Y + row * cellH, cellW, cellH);
+    }
+  }
   const water = toScreen(0, from.waterY);
   ctx.fillStyle = "rgba(14,165,233,0.42)"; ctx.fillRect(ARENA_X, water.y, ARENA_WIDTH, ARENA_Y + ARENA_HEIGHT - water.y);
   ctx.beginPath();
@@ -378,7 +400,7 @@ export function drawMathRaceFrame(
   size: FrameSize,
 ): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "WHICH ONE WINS?", "four formulas · the slowest start is lying");
+  header(ctx, skin, size, "WHICH ONE WINS?", "balls break platforms · formula = power");
   const { from } = snapshotAt(result.snapshots, timeSec);
   const finishSec = result.durationSec - 4;
   const slowMo = clamp((timeSec - (finishSec - 8)) / 8, 0, 1);
@@ -418,6 +440,25 @@ export function drawMathRaceFrame(
     if (isLeader) {
       ctx.font = "40px system-ui, sans-serif";
       ctx.fillText("👑", laneX + laneW / 2, ARENA_Y + 244);
+    }
+    for (let platform = 0; platform < 6; platform += 1) {
+      const platformY = ARENA_Y + 430 + platform * 118;
+      const hp = Math.max(0, Math.round((platform + 1) * 900 - (from.counts[laneIndex] ?? 0) / 14));
+      if (hp <= 0) continue;
+      const crack = clamp(1 - hp / ((platform + 1) * 900), 0, 1);
+      ctx.fillStyle = crack > 0.72 ? "#7f1d1d" : "#334155";
+      ctx.beginPath(); ctx.roundRect(laneX + 12, platformY, laneW - 24, 26, 10); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = lane.color; ctx.stroke();
+      if (crack > 0.35) {
+        ctx.beginPath();
+        ctx.moveTo(laneX + laneW * 0.3, platformY + 2);
+        ctx.lineTo(laneX + laneW * 0.45, platformY + 14);
+        ctx.lineTo(laneX + laneW * 0.38, platformY + 24);
+        ctx.lineWidth = 3; ctx.strokeStyle = "#f8fafc"; ctx.stroke();
+      }
+      ctx.font = "900 24px system-ui, sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(compactCount(hp), laneX + laneW / 2, platformY - 10);
     }
     const pile = Math.min(150, from.dropped[laneIndex] ?? 0);
     for (let i = 0; i < pile; i += 1) {

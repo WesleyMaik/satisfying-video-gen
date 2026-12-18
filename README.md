@@ -46,12 +46,14 @@ npm run studio
   score, eliminations are announced, last orb wins.
 - `territory` — two balls paint a grid; speed/splash/paint-bomb power-ups
   swing the percentage until the buzzer.
-- `springs` — a ball bounces in a neon circle; every lap adds two radial
-  springs until overload.
-- `flag` — tubes pour particles into a fictional flag; guess it from the
-  color percentages before it fills.
-- `dice` — one die in an 8×10 grid counts down; comment its coordinate.
-- `exponential` — 1 red multiplies ×10 per floor against ~2,000 orange.
+- `springs` — an egg bounces inside a neon circle; every full lap adds
+  two radial springs, so bounces get chaotic until overload.
+- `flag` — three cannons shoot colored balls that fill a fictional flag;
+  guess it from the color percentages before it fills.
+- `dice` — 4×5 large dice all re-roll with a flip; one secretly counts
+  down 6→1, comment its coordinate.
+- `exponential` — 1 red multiplies ×10 per building floor against ~2,000
+  orange that never grows; red overtakes around floor 5.
 - `maze` — twelve runners flee a hunter through a maze as water rises.
 - `mathrace` — formula lanes accumulate balls; the lane that looks slowest
   (`×5`) is engineered to overtake late, with a bezier slow-mo zoom on the

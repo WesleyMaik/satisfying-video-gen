@@ -10,7 +10,7 @@ export const diceParamsSchema = z.object({
 /** Validated dice parameters. */
 export type DiceParams = z.infer<typeof diceParamsSchema>;
 /** Dice grid dimensions. */
-export const DICE_GRID = { cols: 8, rows: 10 };
+export const DICE_GRID = { cols: 4, rows: 5 };
 const INTRO_SEC = 1.4;
 const STEP_SEC = 1 / 30;
 const ROUNDS = 3;
@@ -62,7 +62,12 @@ export function simulateDice(input: Partial<DiceParams>, seed: string, recordSna
     const phase = roundElapsed >= revealAt ? "reveal" : "guess";
     const countdown = clamp(6 - Math.floor(roundElapsed / (revealAt / 6)), 1, 6);
     const current = rounds[round] ?? rounds[0];
-    const values = new Uint8Array(current?.baseValues ?? []);
+    const rollIndex = Math.floor(roundElapsed / 1.6);
+    const values = new Uint8Array(
+      (current?.baseValues ?? []).map((value, index) =>
+        1 + ((value + rollIndex * (index + 3) + round * 7) % 6),
+      ),
+    );
     if (current) values[current.targetIndex] = phase === "reveal" ? 1 : countdown;
     if (timeSec >= INTRO_SEC && Math.floor(timeSec) !== lastTickSec && phase === "guess") {
       lastTickSec = Math.floor(timeSec);
