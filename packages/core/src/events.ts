@@ -6,6 +6,7 @@ import type { Vec2 } from "./math.js";
  * effects and sound effects synchronized by construction.
  */
 export type SimEventType =
+  | "collide"
   | "convert"
   | "merge"
   | "eliminate-faction"

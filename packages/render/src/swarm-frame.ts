@@ -1,5 +1,11 @@
-import { lerp } from "@sve/core";
-import { SWARM_ARENA, type Skin, type SwarmResult, type SwarmSnapshot } from "@sve/formats";
+import { clamp, lerp } from "@sve/core";
+import {
+  SWARM_ARENA,
+  SWARM_INTRO_SEC,
+  type Skin,
+  type SwarmResult,
+  type SwarmSnapshot,
+} from "@sve/formats";
 
 /**
  * Frame dimensions the swarm composition renders at.
@@ -33,7 +39,10 @@ function snapshotAt(result: SwarmResult, timeSec: number): { from: SwarmSnapshot
   const snapshots = result.snapshots;
   const last = snapshots[snapshots.length - 1] as SwarmSnapshot;
   if (timeSec >= last.timeSec) return { from: last, to: last, t: 0 };
-  const index = Math.max(0, Math.floor(timeSec / (snapshots[1]?.timeSec ?? 1)));
+  const first = snapshots[0] as SwarmSnapshot;
+  if (timeSec <= first.timeSec) return { from: first, to: first, t: 0 };
+  const step = (snapshots[1]?.timeSec ?? first.timeSec + 1) - first.timeSec;
+  const index = Math.max(0, Math.floor((timeSec - first.timeSec) / step));
   const from = snapshots[Math.min(index, snapshots.length - 1)] as SwarmSnapshot;
   const to = snapshots[Math.min(index + 1, snapshots.length - 1)] as SwarmSnapshot;
   const span = to.timeSec - from.timeSec;
@@ -57,9 +66,101 @@ function bannerAt(result: SwarmResult, skin: Skin, timeSec: number): string | nu
   return null;
 }
 
+
+const SPAWN_FRACTIONS = [
+  { x: 0.5, y: 0.24 },
+  { x: 0.24, y: 0.76 },
+  { x: 0.76, y: 0.76 },
+];
+
+function easeOut(t: number): number {
+  return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+}
+
 /**
- * Draws one swarm battle frame: neon arena, glowing glyph agents, live
- * counts and event banners, all dressed by the active skin.
+ * Camera focus in arena coordinates: the centroid of the non-majority
+ * agents, exaggerated toward the corners and smoothed over neighboring
+ * instants, so the zoom chases the action instead of sitting still.
+ */
+function cameraFocus(result: SwarmResult, timeSec: number): { x: number; y: number } {
+  if (timeSec < SWARM_INTRO_SEC) {
+    return { x: SWARM_ARENA.width / 2, y: SWARM_ARENA.height / 2 };
+  }
+  let eventX = 0;
+  let eventY = 0;
+  let eventWeight = 0;
+  for (const event of result.events) {
+    if (event.timeSec < timeSec - 1.8) continue;
+    if (event.timeSec > timeSec + 0.4) break;
+    if (!event.position || (event.type !== "convert" && event.type !== "collide")) continue;
+    const weight = event.type === "convert" ? 2 : event.intensity;
+    eventX += event.position.x * weight;
+    eventY += event.position.y * weight;
+    eventWeight += weight;
+  }
+  let sumX = 0;
+  let sumY = 0;
+  let samples = 0;
+  for (const offset of [-0.6, 0, 0.6]) {
+    const { from } = snapshotAt(result, Math.max(SWARM_INTRO_SEC, timeSec + offset));
+    const majority = from.counts.indexOf(Math.max(...from.counts));
+    let x = 0;
+    let y = 0;
+    let count = 0;
+    for (let i = 0; i < from.agents.length / 3; i += 1) {
+      if (Math.round(from.agents[i * 3 + 2] ?? 0) === majority) continue;
+      x += from.agents[i * 3] ?? 0;
+      y += from.agents[i * 3 + 1] ?? 0;
+      count += 1;
+    }
+    if (count === 0) {
+      x = SWARM_ARENA.width / 2;
+      y = SWARM_ARENA.height / 2;
+      count = 1;
+    }
+    sumX += x / count;
+    sumY += y / count;
+    samples += 1;
+  }
+  const minorityX = sumX / samples;
+  const minorityY = sumY / samples;
+  const centroidX =
+    eventWeight > 0 ? (eventX / eventWeight) * 0.7 + minorityX * 0.3 : minorityX;
+  const centroidY =
+    eventWeight > 0 ? (eventY / eventWeight) * 0.7 + minorityY * 0.3 : minorityY;
+  return {
+    x: clamp(
+      SWARM_ARENA.width / 2 + (centroidX - SWARM_ARENA.width / 2) * 1.3,
+      190,
+      SWARM_ARENA.width - 190,
+    ),
+    y: clamp(
+      SWARM_ARENA.height / 2 + (centroidY - SWARM_ARENA.height / 2) * 1.3,
+      240,
+      SWARM_ARENA.height - 240,
+    ),
+  };
+}
+
+function cameraZoom(result: SwarmResult, timeSec: number): number {
+  if (timeSec < SWARM_INTRO_SEC) return 0.98 + 0.02 * (timeSec / SWARM_INTRO_SEC);
+  const victory = result.events.find((event) => event.type === "victory");
+  if (victory && timeSec > victory.timeSec) {
+    return lerp(1.24, 1.0, clamp((timeSec - victory.timeSec) / 1.6, 0, 1));
+  }
+  const dramatic = result.events.some(
+    (event) =>
+      (event.type === "eliminate-faction" || event.type === "victory") &&
+      Math.abs(event.timeSec - timeSec) < 1.6,
+  );
+  const breathing = 1.15 + 0.055 * Math.sin(timeSec * 0.45);
+  return dramatic ? 1.3 : breathing;
+}
+
+/**
+ * Draws one swarm battle frame: large emblems split into small agents,
+ * then a corner-chasing camera zoom follows the battle inside a neon
+ * arena with live counts and event banners, dressed by the active skin.
  *
  * @param ctx - Canvas context sized to `size`.
  * @param result - Finished simulation with recorded snapshots.
@@ -79,7 +180,7 @@ export function drawSwarmFrame(
   ctx.fillRect(0, 0, width, height);
 
   const arenaX = 60;
-  const arenaY = 330;
+  const arenaY = 360;
   const arenaWidth = width - arenaX * 2;
   const arenaHeight = arenaWidth * (SWARM_ARENA.height / SWARM_ARENA.width);
   const scaleX = arenaWidth / SWARM_ARENA.width;
@@ -94,56 +195,127 @@ export function drawSwarmFrame(
   ctx.fillText(skin.copy.subtitle, width / 2, 215);
   ctx.globalAlpha = 1;
 
+  const { from, to, t } = snapshotAt(result, timeSec);
+  const counts = from.counts;
+
+  ctx.font = "700 46px system-ui, sans-serif";
+  skin.factions.forEach((faction, index) => {
+    const x = arenaX + (arenaWidth / skin.factions.length) * (index + 0.5);
+    ctx.fillStyle = faction.color;
+    ctx.fillText(`${faction.glyph} ${counts[index] ?? 0}`, x, 300);
+  });
+
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(arenaX, arenaY, arenaWidth, arenaHeight, 36);
   ctx.fillStyle = skin.palette.arena;
   ctx.fill();
   ctx.clip();
+
+  const focus = cameraFocus(result, timeSec);
+  const zoom = cameraZoom(result, timeSec);
+  const focusScreenX = arenaX + focus.x * scaleX;
+  const focusScreenY = arenaY + focus.y * scaleY;
+  ctx.translate(arenaX + arenaWidth / 2, arenaY + arenaHeight / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-focusScreenX, -focusScreenY);
+
   ctx.strokeStyle = skin.palette.grid;
   ctx.lineWidth = 1;
-  for (let x = arenaX; x <= arenaX + arenaWidth; x += 60) {
+  for (let x = arenaX - 420; x <= arenaX + arenaWidth + 420; x += 60) {
     ctx.beginPath();
-    ctx.moveTo(x, arenaY);
-    ctx.lineTo(x, arenaY + arenaHeight);
+    ctx.moveTo(x, arenaY - 420);
+    ctx.lineTo(x, arenaY + arenaHeight + 420);
     ctx.stroke();
   }
-  for (let y = arenaY; y <= arenaY + arenaHeight; y += 60) {
+  for (let y = arenaY - 420; y <= arenaY + arenaHeight + 420; y += 60) {
     ctx.beginPath();
-    ctx.moveTo(arenaX, y);
-    ctx.lineTo(arenaX + arenaWidth, y);
+    ctx.moveTo(arenaX - 420, y);
+    ctx.lineTo(arenaX + arenaWidth + 420, y);
     ctx.stroke();
   }
 
-  const { from, to, t } = snapshotAt(result, timeSec);
   const agentCount = from.agents.length / 3;
+  const intro = timeSec < SWARM_INTRO_SEC;
+  const agentScreen = (i: number): { x: number; y: number; radius: number; alpha: number } => {
+    const factionIndex = Math.round(from.agents[i * 3 + 2] ?? 0);
+    const targetX = arenaX + lerp(from.agents[i * 3] ?? 0, to.agents[i * 3] ?? 0, t) * scaleX;
+    const targetY = arenaY + lerp(from.agents[i * 3 + 1] ?? 0, to.agents[i * 3 + 1] ?? 0, t) * scaleY;
+    if (!intro) return { x: targetX, y: targetY, radius: 20, alpha: 1 };
+    const fraction = SPAWN_FRACTIONS[factionIndex] ?? { x: 0.5, y: 0.5 };
+    const centerX = arenaX + fraction.x * arenaWidth;
+    const centerY = arenaY + fraction.y * arenaHeight;
+    const perFactionIndex = i % Math.max(1, result.params.agentsPerFaction);
+    const delay = (perFactionIndex / Math.max(1, result.params.agentsPerFaction)) * 0.65;
+    const progress = easeOut((timeSec - 1.25 - delay) / 0.95);
+    return {
+      x: lerp(centerX, targetX, progress),
+      y: lerp(centerY, targetY, progress),
+      radius: 3 + 17 * progress * progress,
+      alpha: progress,
+    };
+  };
+
   ctx.globalCompositeOperation = "lighter";
   for (let i = 0; i < agentCount; i += 1) {
-    const factionIndex = Math.round(from.agents[i * 3 + 2] ?? 0);
-    const faction = skin.factions[factionIndex];
+    const faction = skin.factions[Math.round(from.agents[i * 3 + 2] ?? 0)];
     if (!faction) continue;
-    const x = arenaX + lerp(from.agents[i * 3] ?? 0, to.agents[i * 3] ?? 0, t) * scaleX;
-    const y = arenaY + lerp(from.agents[i * 3 + 1] ?? 0, to.agents[i * 3 + 1] ?? 0, t) * scaleY;
-    ctx.drawImage(glowSprite(faction.glowColor), x - 52, y - 52, 104, 104);
+    const agent = agentScreen(i);
+    if (agent.alpha <= 0) continue;
+    ctx.globalAlpha = agent.alpha;
+    const glowSize = agent.radius * 5.2;
+    ctx.drawImage(glowSprite(faction.glowColor), agent.x - glowSize / 2, agent.y - glowSize / 2, glowSize, glowSize);
   }
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
 
-  ctx.font = "34px system-ui, sans-serif";
   for (let i = 0; i < agentCount; i += 1) {
-    const factionIndex = Math.round(from.agents[i * 3 + 2] ?? 0);
-    const faction = skin.factions[factionIndex];
+    const faction = skin.factions[Math.round(from.agents[i * 3 + 2] ?? 0)];
     if (!faction) continue;
-    const x = arenaX + lerp(from.agents[i * 3] ?? 0, to.agents[i * 3] ?? 0, t) * scaleX;
-    const y = arenaY + lerp(from.agents[i * 3 + 1] ?? 0, to.agents[i * 3 + 1] ?? 0, t) * scaleY;
+    const agent = agentScreen(i);
+    if (agent.alpha <= 0) continue;
+    ctx.globalAlpha = agent.alpha;
     ctx.beginPath();
-    ctx.arc(x, y, 21, 0, Math.PI * 2);
+    ctx.arc(agent.x, agent.y, agent.radius, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(8,10,24,0.88)";
     ctx.fill();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = faction.color;
     ctx.stroke();
-    ctx.fillStyle = skin.palette.text;
-    ctx.fillText(faction.glyph, x, y + 12);
+    if (agent.radius > 13) {
+      ctx.font = "30px system-ui, sans-serif";
+      ctx.fillStyle = skin.palette.text;
+      ctx.fillText(faction.glyph, agent.x, agent.y + 11);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  if (intro) {
+    const split = easeOut((timeSec - 1.25) / 1.1);
+    skin.factions.forEach((faction, index) => {
+      const fraction = SPAWN_FRACTIONS[index] ?? { x: 0.5, y: 0.5 };
+      const centerX = arenaX + fraction.x * arenaWidth;
+      const centerY = arenaY + fraction.y * arenaHeight;
+      const radius = lerp(168, 58, split) * (1 + 0.03 * Math.sin(timeSec * 5 + index));
+      ctx.globalAlpha = 1 - split * 0.92;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(glowSprite(faction.glowColor), centerX - radius * 1.7, centerY - radius * 1.7, radius * 3.4, radius * 3.4);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(8,10,24,0.92)";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = faction.color;
+      ctx.stroke();
+      ctx.font = `${Math.round(radius * 1.05)}px system-ui, sans-serif`;
+      ctx.fillStyle = skin.palette.text;
+      ctx.fillText(faction.glyph, centerX, centerY + radius * 0.38);
+      ctx.font = "800 40px system-ui, sans-serif";
+      ctx.fillStyle = faction.color;
+      ctx.fillText(faction.label.toUpperCase(), centerX, centerY + radius + 52);
+    });
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 
@@ -156,7 +328,6 @@ export function drawSwarmFrame(
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  const counts = from.counts;
   const total = counts.reduce((sum, count) => sum + count, 0) || 1;
   const barY = arenaY + arenaHeight + 46;
   let barX = arenaX;
@@ -165,13 +336,6 @@ export function drawSwarmFrame(
     ctx.fillStyle = faction.color;
     ctx.fillRect(barX, barY, segment, 16);
     barX += segment;
-  });
-
-  ctx.font = "700 44px system-ui, sans-serif";
-  skin.factions.forEach((faction, index) => {
-    const x = arenaX + (arenaWidth / skin.factions.length) * (index + 0.5);
-    ctx.fillStyle = faction.color;
-    ctx.fillText(`${faction.glyph} ${counts[index] ?? 0}`, x, barY + 84);
   });
 
   const banner = bannerAt(result, skin, timeSec);

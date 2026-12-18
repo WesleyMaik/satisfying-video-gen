@@ -124,6 +124,17 @@ export const skinSchema: z.ZodType<Skin> = z.object({
       milestone: sfxRecipeSchema(),
       victory: sfxRecipeSchema(),
     }),
+    groove: z
+      .object({
+        bpm: z.number().positive(),
+        kickGain: z.number().min(0),
+        hatGain: z.number().min(0),
+        bassGain: z.number().min(0),
+        quantize: z.boolean(),
+      })
+      .optional(),
+    reverbMix: z.number().min(0).max(1).optional(),
+    collisionGain: z.number().min(0).optional(),
     samplePack: z
       .object({
         id: z.string(),
@@ -139,6 +150,8 @@ export const skinSchema: z.ZodType<Skin> = z.object({
 function sfxRecipeSchema() {
   return z.object({
     waveform: z.enum(["sine", "triangle", "square", "sawtooth"]),
+    instrument: z.enum(["synth", "pluck", "bubble", "coin", "brass", "drum"]).optional(),
+    brightness: z.number().min(0).max(1).optional(),
     baseHz: z.number().positive(),
     decaySec: z.number().positive(),
     gain: z.number().min(0).max(1),

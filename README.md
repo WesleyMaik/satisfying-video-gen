@@ -24,8 +24,14 @@ npm run studio
    (~60s target), lead changes and finish quality.
 3. A **skin** dresses the format: factions, palette, copy and a complete
    audio identity. Same engine, unrelated videos.
-4. **Remotion** renders the chosen battle; the **audio package** synthesizes
-   the soundtrack from the same event log, so pops land exactly on events.
+4. **Remotion** renders the chosen battle: large faction emblems split into
+   small agents, then a zooming camera chases the action toward the corners.
+   Agents are equal-mass elastic bodies — they bounce off each other and the
+   walls instead of passing through. The **audio package** synthesizes the
+   soundtrack from the same event log, with conversion notes quantized to
+   the skin groove and soft ticks on hard collisions. Simulation math is
+   engine-deterministic, so the battle mined and scored in Node is exactly
+   the battle Chromium renders.
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.

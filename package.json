@@ -10,7 +10,7 @@
   "scripts": {
     "build": "TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 turbo run build",
     "typecheck": "TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 turbo run typecheck",
-    "test": "tsx --test packages/core/src/*.test.ts packages/audio/src/*.test.ts packages/formats/src/*.test.ts",
+    "test": "tsx --test packages/core/src/*.test.ts packages/sim/src/*.test.ts packages/audio/src/*.test.ts packages/formats/src/*.test.ts",
     "cli": "tsx apps/cli/src/main.ts",
     "studio": "npm --workspace @sve/studio run studio",
     "render:preview": "npm --workspace @sve/studio run render:preview"

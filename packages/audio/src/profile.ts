@@ -10,6 +10,14 @@ export type Waveform = "sine" | "triangle" | "square" | "sawtooth";
  */
 export interface SfxRecipe {
   waveform: Waveform;
+  /**
+   * Synthesis instrument. `pluck` is a Karplus-Strong string, `bubble` a
+   * pitch-swept pop, `coin` a two-tone arcade blip, `brass` detuned saws
+   * through a low-pass filter, `drum` a pitched membrane hit.
+   */
+  instrument?: "synth" | "pluck" | "bubble" | "coin" | "brass" | "drum";
+  /** Low-pass openness in [0, 1]; lower is warmer and less harsh. */
+  brightness?: number;
   /** Base frequency in Hz before scale transposition. */
   baseHz: number;
   /** Note length in seconds. */
@@ -62,4 +70,19 @@ export interface AudioProfile {
   };
   /** Optional licensed samples layered over synthesis. */
   samplePack?: SamplePack;
+  /**
+   * Optional rhythmic bed. Event notes quantize to the sixteenth-note grid
+   * so conversions land as music instead of random beeps.
+   */
+  groove?: {
+    bpm: number;
+    kickGain: number;
+    hatGain: number;
+    bassGain: number;
+    quantize: boolean;
+  };
+  /** Feedback-delay ambience mix in [0, 1]. */
+  reverbMix?: number;
+  /** Gain of soft physical collision ticks. */
+  collisionGain?: number;
 }

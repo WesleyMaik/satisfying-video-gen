@@ -1,5 +1,5 @@
 import { createRng, type SimEvent } from "@sve/core";
-import { findOverlaps, spawnAgents, stepAgents, type Arena } from "@sve/sim";
+import { resolveCollisions, spawnAgents, stepAgents, type Arena } from "@sve/sim";
 import { z } from "zod";
 import type { Skin } from "./skin.js";
 
@@ -13,9 +13,9 @@ export const swarmParamsSchema = z.object({
   skinId: z.string().default("elemental-neon"),
   agentsPerFaction: z.number().int().min(5).max(200).default(60),
   /** Speed in arena units per second. */
-  speed: z.number().positive().default(150),
-  /** Probability per second of conversion while predator and prey overlap. */
-  conversionRatePerSec: z.number().positive().default(2.2),
+  speed: z.number().positive().default(175),
+  /** Probability that a predator-prey collision converts the prey. */
+  conversionChancePerCollision: z.number().min(0).max(1).default(0.45),
   targetDurationSec: z.number().positive().default(60),
   maxDurationSec: z.number().positive().default(90),
 });
@@ -29,8 +29,17 @@ export const SWARM_ARENA: Arena = { width: 920, height: 1180 };
 /** Simulation timestep; rendering interpolates between snapshots. */
 export const SWARM_STEP_SEC = 1 / 30;
 
-const AGENT_RADIUS = 17;
+const AGENT_RADIUS = 19;
+const PHYSICS_SUBSTEPS = 2;
+const CONVERSION_IMMUNITY_SEC = 0.35;
 const VICTORY_TAIL_SEC = 2.5;
+
+/**
+ * Opening sequence length: three large faction emblems hold, then split
+ * into the small agents, mirroring the reference format. Simulation time
+ * and event timestamps start after the intro.
+ */
+export const SWARM_INTRO_SEC = 2.6;
 
 /**
  * One recorded simulation instant, ready for rendering.
@@ -98,7 +107,8 @@ export function simulateSwarm(
   let leader = -1;
   let firstEliminationSec: number | null = null;
   let winner: number | null = null;
-  let timeSec = 0;
+  const lastConvertedAt = new Map<number, number>();
+  let timeSec = SWARM_INTRO_SEC;
 
   const record = (): void => {
     if (!recordSnapshots) return;
@@ -112,39 +122,57 @@ export function simulateSwarm(
   };
   record();
 
-  while (timeSec < params.maxDurationSec) {
-    stepAgents(agents, SWARM_ARENA, SWARM_STEP_SEC, params.speed, 1.6, rng);
-    timeSec += SWARM_STEP_SEC;
+  while (timeSec < SWARM_INTRO_SEC + params.maxDurationSec) {
+    for (let substep = 0; substep < PHYSICS_SUBSTEPS; substep += 1) {
+      const dtSec = SWARM_STEP_SEC / PHYSICS_SUBSTEPS;
+      stepAgents(agents, SWARM_ARENA, dtSec, params.speed, 0.55, rng);
+      timeSec += dtSec;
 
-    for (const [i, j] of findOverlaps(agents, AGENT_RADIUS * 2)) {
-      const a = agents[i];
-      const b = agents[j];
-      if (!a || !b || a.factionIndex === b.factionIndex) continue;
-      const predator = (a.factionIndex + 1) % 3 === b.factionIndex ? a : b;
-      const prey = predator === a ? b : a;
-      if (!rng.chance(params.conversionRatePerSec * SWARM_STEP_SEC)) continue;
+      for (const collision of resolveCollisions(agents)) {
+        const a = agents[collision.aIndex];
+        const b = agents[collision.bIndex];
+        if (!a || !b) continue;
 
-      const preyFactionIndex = prey.factionIndex;
-      counts[preyFactionIndex] = (counts[preyFactionIndex] ?? 0) - 1;
-      counts[predator.factionIndex] = (counts[predator.factionIndex] ?? 0) + 1;
-      prey.factionIndex = predator.factionIndex;
-      conversions += 1;
-      events.push({
-        timeSec,
-        type: "convert",
-        position: { ...prey.position },
-        intensity: Math.min(1, conversions / (params.agentsPerFaction * 3)),
-      });
+        if (collision.impactSpeed > 190) {
+          events.push({
+            timeSec,
+            type: "collide",
+            position: collision.position,
+            intensity: Math.min(1, collision.impactSpeed / 420),
+          });
+        }
 
-      if (counts[preyFactionIndex] === 0 && !eliminated[preyFactionIndex]) {
-        eliminated[preyFactionIndex] = true;
-        firstEliminationSec ??= timeSec;
+        if (a.factionIndex === b.factionIndex) continue;
+        const predator = (a.factionIndex + 1) % 3 === b.factionIndex ? a : b;
+        const prey = predator === a ? b : a;
+        if (timeSec - (lastConvertedAt.get(prey.id) ?? -Infinity) < CONVERSION_IMMUNITY_SEC) {
+          continue;
+        }
+        if (!rng.chance(params.conversionChancePerCollision)) continue;
+
+        const preyFactionIndex = prey.factionIndex;
+        counts[preyFactionIndex] = (counts[preyFactionIndex] ?? 0) - 1;
+        counts[predator.factionIndex] = (counts[predator.factionIndex] ?? 0) + 1;
+        prey.factionIndex = predator.factionIndex;
+        lastConvertedAt.set(prey.id, timeSec);
+        conversions += 1;
         events.push({
           timeSec,
-          type: "eliminate-faction",
-          targetFactionIndex: preyFactionIndex,
-          intensity: 1,
+          type: "convert",
+          position: { ...prey.position },
+          intensity: Math.min(1, conversions / (params.agentsPerFaction * 3)),
         });
+
+        if (counts[preyFactionIndex] === 0 && !eliminated[preyFactionIndex]) {
+          eliminated[preyFactionIndex] = true;
+          firstEliminationSec ??= timeSec;
+          events.push({
+            timeSec,
+            type: "eliminate-faction",
+            targetFactionIndex: preyFactionIndex,
+            intensity: 1,
+          });
+        }
       }
     }
 

@@ -12,20 +12,23 @@ world-leaders arena, an artists showdown or a meme fight by swapping skins.
 - **Palette**: background, arena, grid, text and accent colors (neon themes
   included).
 - **Copy**: title, subtitle, win banner template, comment prompt.
-- **Audio identity**: musical scale, ambience chord, and per-event SFX
-  recipes (waveform, pitch, decay, gain, pitch bend), plus an optional
-  licensed sample pack layered over synthesis. A leaders skin can sound like
-  a brass anthem, a meme skin like retro square-wave blips, an elemental skin
-  like soft pentatonic plucks — same events, different feeling.
+- **Audio identity**: musical scale, ambience chord, per-event SFX recipes
+  (instrument — plucked string, bubble pop, arcade coin, brass, drum or raw
+  synth — pitch, decay, gain, brightness), an optional rhythmic groove
+  (kick, hats, bass, with event notes quantized to its sixteenth-note grid),
+  collision ticks, reverb, plus an optional licensed sample pack layered
+  over synthesis. A leaders skin can sound like a brass anthem over a slow
+  drum groove, a meme skin like arcade coins, an elemental skin like glass
+  bubbles — same events, different feeling.
 
 ## Built-in skins
 
 | Skin | Theme | Audio identity | Rights review |
 |------|-------|----------------|---------------|
-| `elemental-neon` | Fire / leaf / water | Soft pentatonic plucks, sine pad | No |
-| `classic-rps` | Rock / paper / scissors | Bright marimba-like triangles | No |
-| `world-leaders` | Satirical leaders template | Brass-like sawtooth, anthem scale | Yes |
-| `meme-arena` | Cat / frog / banana archetypes | Silly square-wave blips | Yes |
+| `elemental-neon` | Fire / leaf / water | Glass-bubble pops, soft 104 BPM groove | No |
+| `classic-rps` | Rock / paper / scissors | Marimba plucks, 112 BPM groove | No |
+| `world-leaders` | Satirical leaders template | Filtered brass, drums, 96 BPM groove | Yes |
+| `meme-arena` | Cat / frog / banana archetypes | Arcade coins, 124 BPM groove | Yes |
 
 ## Creating a leaders, artists or meme skin
 
