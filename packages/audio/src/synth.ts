@@ -307,6 +307,61 @@ function addReverb(mix: Float32Array, mixAmount: number): void {
 }
 
 /**
+ * Inter-sample (true-peak) ceiling for the master. Sample-peak
+ * normalization alone is not enough: dense square-wave chiptune overshoots
+ * between samples, and AAC encoding of the previews measured up to
+ * +3.7 dBTP, which clips on phone speakers. Limiting the oversampled peak
+ * to this ceiling keeps the encoded file at or below roughly -1 dBTP.
+ */
+export const TRUE_PEAK_CEILING = 0.62;
+
+function cubicPeak(a: number, b: number, c: number, d: number): number {
+  let peak = Math.max(Math.abs(b), Math.abs(c));
+  for (const t of [0.25, 0.5, 0.75]) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const value =
+      0.5 *
+      (2 * b +
+        (-a + c) * t +
+        (2 * a - 5 * b + 4 * c - d) * t2 +
+        (-a + 3 * b - 3 * c + d) * t3);
+    peak = Math.max(peak, Math.abs(value));
+  }
+  return peak;
+}
+
+/**
+ * Applies lookahead gain reduction so the 4x-oversampled (cubic-interpolated)
+ * peak stays under {@link TRUE_PEAK_CEILING}. The gain envelope is smoothed
+ * backward (lookahead attack) and forward (release) to avoid pumping clicks.
+ */
+function truePeakLimit(mix: Float32Array): void {
+  const gain = new Float32Array(mix.length).fill(1);
+  for (let i = 0; i < mix.length; i += 1) {
+    const peak = cubicPeak(
+      mix[i - 1] ?? 0,
+      mix[i] ?? 0,
+      mix[i + 1] ?? 0,
+      mix[i + 2] ?? 0,
+    );
+    if (peak > TRUE_PEAK_CEILING) gain[i] = TRUE_PEAK_CEILING / peak;
+  }
+  const attackSlope = 1 / (0.005 * SAMPLE_RATE);
+  for (let i = mix.length - 2; i >= 0; i -= 1) {
+    gain[i] = Math.min(gain[i] ?? 1, (gain[i + 1] ?? 1) + attackSlope);
+  }
+  const release = Math.exp(-1 / (0.08 * SAMPLE_RATE));
+  for (let i = 1; i < mix.length; i += 1) {
+    const ceiling = 1 - (1 - (gain[i - 1] ?? 1)) * release;
+    gain[i] = Math.min(gain[i] ?? 1, ceiling);
+  }
+  for (let i = 0; i < mix.length; i += 1) {
+    mix[i] = (mix[i] ?? 0) * (gain[i] ?? 1);
+  }
+}
+
+/**
  * Renders a mono audio stem from simulation events and a skin audio profile.
  *
  * Conversion notes climb the skin scale and, when a groove is configured,
@@ -508,10 +563,11 @@ export function renderEventAudio(
       mix[i] = Math.tanh((mix[i] ?? 0) * drive);
       compressedPeak = Math.max(compressedPeak, Math.abs(mix[i] ?? 0));
     }
-    const normalize = 0.89 / Math.max(compressedPeak, 0.001);
+    const normalize = 1.05 / Math.max(compressedPeak, 0.001);
     for (let i = 0; i < mix.length; i += 1) {
       mix[i] = (mix[i] ?? 0) * normalize;
     }
+    truePeakLimit(mix);
   }
   return mix;
 }

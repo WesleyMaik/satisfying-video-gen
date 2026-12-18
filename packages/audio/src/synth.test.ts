@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { renderEventAudio } from "./synth.js";
+import { renderEventAudio, TRUE_PEAK_CEILING } from "./synth.js";
 import { encodeWav } from "./wav.js";
 import type { AudioProfile } from "./profile.js";
 
@@ -27,7 +27,10 @@ test("renders bounded samples and a valid WAV header", () => {
     2,
     profile,
   );
-  assert.ok(samples.every((sample) => Math.abs(sample) <= 1));
+  assert.ok(
+    samples.every((sample) => Math.abs(sample) <= TRUE_PEAK_CEILING + 0.01),
+    "master must respect the true-peak ceiling so AAC previews do not clip",
+  );
   const wav = encodeWav(samples);
   assert.equal(wav.toString("ascii", 0, 4), "RIFF");
   assert.equal(wav.toString("ascii", 8, 12), "WAVE");

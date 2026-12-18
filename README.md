@@ -52,11 +52,17 @@ npm run studio
 - `dice` — one die in an 8×10 grid counts down; comment its coordinate.
 - `exponential` — 1 red multiplies ×10 per floor against ~2,000 orange.
 - `maze` — twelve runners flee a hunter through a maze as water rises.
+- `mathrace` — formula lanes accumulate balls; the lane that looks slowest
+  (`×5`) is engineered to overtake late, with a bezier slow-mo zoom on the
+  winner at the finish.
 
 Each format has deterministic simulation, seed mining, procedural audio from
 its event log, a Remotion composition (`SwarmBattle`, `MergeLadder`,
 `OrbArena`, `TerritoryPaint`, `RadialSprings`, `FlagGuess`,
-`DicePuzzle`, `ExponentialRace`, `MazeHunter`) and CLI `mine`/`simulate` support.
+`DicePuzzle`, `ExponentialRace`, `MazeHunter`, `MathRace`) and CLI
+`mine`/`simulate` support. The audio master applies lookahead true-peak
+limiting (4x-oversampled ceiling), so AAC previews stay at or below roughly
+-1 dBTP instead of clipping between samples.
 
 See `docs/skins.md` for the skin system and `docs/roadmap.md` for the format
 backlog. Agent conventions live in `AGENTS.md`.

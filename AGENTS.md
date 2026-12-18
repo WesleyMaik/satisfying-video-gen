@@ -36,6 +36,9 @@ under Wesley's direction, git-native.
    bezier ease-out camera moves, no on-screen effect labels.
 5. No third-party music. Audio is synthesized or licensed samples only.
 6. Renders and generated audio stay out of git; seeds + params reproduce them.
+7. Audio masters respect the true-peak ceiling in `packages/audio`
+   (`TRUE_PEAK_CEILING`); verify encoded previews measure ≤ ~-1 dBTP, not
+   just sample peak, before delivering.
 
 ## Commands
 
