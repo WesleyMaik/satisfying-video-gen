@@ -10,7 +10,7 @@ export const diceParamsSchema = z.object({
 /** Validated dice parameters. */
 export type DiceParams = z.infer<typeof diceParamsSchema>;
 /** Dice grid dimensions. */
-export const DICE_GRID = { cols: 4, rows: 5 };
+export const DICE_GRID = { cols: 8, rows: 10 };
 const INTRO_SEC = 1.4;
 const STEP_SEC = 1 / 30;
 const ROUNDS = 3;

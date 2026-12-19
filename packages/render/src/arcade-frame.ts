@@ -131,7 +131,7 @@ function particles(ctx: CanvasRenderingContext2D, events: readonly SimEvent[], t
 /** Draws one radial springs frame. */
 export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "EGG vs SPRINGS", "the egg bounces · every full lap adds 2 springs");
+  header(ctx, skin, size, "THE EGG ADDS TWO SPRINGS", "EVERY ROUND TRIP");
   const { from, to, t, index } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 44px system-ui, sans-serif";
   ctx.fillStyle = skin.palette.accent;
@@ -153,7 +153,7 @@ export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsR
       const y = lerp(inner.y, outer.y, progress) + Math.sin(angle + Math.PI / 2) * wave;
       if (step === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    ctx.lineWidth = 5; ctx.strokeStyle = "#facc15"; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+    const springColor = `hsl(${Math.round(((angle * 180) / Math.PI + 360) % 360)}, 90%, 60%)`; ctx.lineWidth = 7; ctx.strokeStyle = springColor; ctx.shadowColor = springColor; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
   }
   ctx.beginPath();
   for (let trail = 90; trail >= 0; trail -= 3) {
@@ -177,16 +177,19 @@ export function drawSpringsFrame(ctx: CanvasRenderingContext2D, result: SpringsR
   ctx.beginPath(); ctx.arc(ball.x, ball.y, SPRINGS_BALL_RADIUS * SCALE, 0, Math.PI * 2);
   ctx.fillStyle = "#111827"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
   ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-  ctx.font = "64px system-ui, sans-serif"; ctx.fillText("🥚", ball.x, ball.y + 23);
+  ctx.beginPath(); ctx.ellipse(ball.x, ball.y, 30, 40, 0, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#cbd5e1"; ctx.stroke();
+  ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(ball.x - 10, ball.y - 6, 4, 0, Math.PI * 2); ctx.arc(ball.x + 10, ball.y - 6, 4, 0, Math.PI * 2); ctx.fill();
   particles(ctx, result.events, timeSec, "#facc15");
-  ctx.restore(); border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment your lap", timeSec / result.durationSec);
+  ctx.restore(); 
 }
 
 /** Draws one flag guessing frame. */
 export function drawFlagFrame(ctx: CanvasRenderingContext2D, result: FlagResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "GUESS THE FLAG", "only the color percentages · comment before it fills");
+  const flagBg = ctx.createLinearGradient(0, 0, 0, size.height);
+  flagBg.addColorStop(0, "#dce9f2"); flagBg.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = flagBg; ctx.fillRect(0, 0, size.width, size.height);
+  header(ctx, skin, size, "GUESS THE FLAG", "color breakdown");
   const { from } = snapshotAt(result.snapshots, timeSec);
   const flag = FICTIONAL_FLAGS[result.flagIndex] ?? FICTIONAL_FLAGS[0];
   flag.colors.forEach((color, i) => {
@@ -225,14 +228,13 @@ export function drawFlagFrame(ctx: CanvasRenderingContext2D, result: FlagResult,
   ctx.font = "900 54px system-ui, sans-serif"; ctx.fillStyle = skin.palette.text;
   ctx.fillText(from.progress >= 1 ? flag.name : `${Math.round(from.progress * 100)}% FILLED`, size.width / 2, flagY + flagH + 150);
   particles(ctx, result.events, timeSec, skin.palette.accent);
-  ctx.restore(); border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment your guess", from.progress);
+  ctx.restore(); 
 }
 
 /** Draws one dice puzzle frame. */
 export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "FIND THE COUNTDOWN", "one die counts 6 → 1 · comment its coordinate");
+  header(ctx, skin, size, "Which die is counting down?", "Comment the spot, like C7");
   const { from } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 46px system-ui, sans-serif"; ctx.fillStyle = skin.palette.accent;
   ctx.fillText(from.phase === "reveal" ? "REVEAL!" : `ROUND ${from.round + 1} · ${Math.ceil(from.secondsLeft)}s`, size.width / 2, 282);
@@ -267,21 +269,20 @@ export function drawDiceFrame(ctx: CanvasRenderingContext2D, result: DiceResult,
       const value = from.values[index] ?? 1;
       for (const [px, py] of pips[value] ?? []) {
         ctx.beginPath(); ctx.arc(x + (cellW - 20) / 2 + px * 42, y + (cellH - 20) / 2 + py * 42, 17, 0, Math.PI * 2);
-        ctx.fillStyle = "#111827"; ctx.fill();
+        ctx.fillStyle = value === 1 ? "#dc2626" : "#111827"; ctx.fill();
       }
       ctx.font = "700 26px system-ui, sans-serif"; ctx.fillStyle = "#475569";
       ctx.fillText(`${String.fromCharCode(65 + col)}${row + 1}`, x + (cellW - 20) / 2, y + cellH - 34);
       ctx.restore();
     }
   }
-  border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment the coordinate", timeSec / result.durationSec);
+  
 }
 
 /** Draws one exponential race frame. */
 export function drawExponentialFrame(ctx: CanvasRenderingContext2D, result: ExponentialResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "1 vs 2,000", "red ×10 every floor · orange never grows");
+  header(ctx, skin, size, "PICK YOUR COLOR", "1 RED vs 2,000 ORANGE · First through all 8 floors wins");
   const { from } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 52px system-ui, sans-serif";
   ctx.fillStyle = "#ef4444"; ctx.fillText(`🔴 ${from.redCount.toLocaleString("en-US")}`, size.width / 2 - 245, 292);
@@ -316,18 +317,17 @@ export function drawExponentialFrame(ctx: CanvasRenderingContext2D, result: Expo
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#fb923c"; ctx.fillText(from.orangeCount.toLocaleString("en-US"), ARENA_X + 770, y + floorH - 24);
   }
-  border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment the takeover floor", timeSec / result.durationSec);
+  
 }
 
 /** Draws one maze hunter frame. */
 export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult, skin: Skin, timeSec: number, size: FrameSize): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "MAZE HUNTER", "last alive wins · the water is rising");
+  
   const { from, to, t } = snapshotAt(result.snapshots, timeSec);
   ctx.font = "900 48px system-ui, sans-serif"; ctx.fillStyle = skin.palette.accent;
   ctx.fillText(`${from.alive} ALIVE`, size.width / 2, 282);
-  panel(ctx, skin);
+  ctx.fillStyle = "#b9e7a8"; ctx.fillRect(ARENA_X, ARENA_Y, ARENA_WIDTH, ARENA_HEIGHT);
   ctx.save(); ctx.beginPath(); ctx.roundRect(ARENA_X, ARENA_Y, ARENA_WIDTH, ARENA_HEIGHT, 36); ctx.clip();
   const cellW = ARENA_WIDTH / MAZE_GRID.cols;
   const cellH = ARENA_HEIGHT / MAZE_GRID.rows;
@@ -346,7 +346,7 @@ export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult,
     if (x === ARENA_X) ctx.moveTo(x, waveY); else ctx.lineTo(x, waveY);
   }
   ctx.lineWidth = 5; ctx.strokeStyle = "rgba(125,211,252,0.9)"; ctx.stroke();
-  ctx.lineWidth = 7; ctx.strokeStyle = skin.palette.accent; ctx.shadowColor = skin.palette.accent; ctx.shadowBlur = 10;
+  ctx.lineWidth = 10; ctx.strokeStyle = "#1e7a3a"; ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 4;
   for (let row = 0; row < MAZE_GRID.rows; row += 1) {
     for (let col = 0; col < MAZE_GRID.cols; col += 1) {
       const walls = result.walls[row * MAZE_GRID.cols + col] ?? 15;
@@ -374,8 +374,7 @@ export function drawMazeFrame(ctx: CanvasRenderingContext2D, result: MazeResult,
   ctx.lineWidth = 5; ctx.strokeStyle = "#ef4444"; ctx.stroke();
   ctx.font = "52px system-ui, sans-serif"; ctx.fillText("🔪", hunter.x, hunter.y + 18);
   particles(ctx, result.events, timeSec, "#ef4444");
-  ctx.restore(); border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment your survivor", timeSec / result.durationSec);
+  ctx.restore(); 
 }
 
 import { MATH_LANES, type MathRaceResult } from "@sve/formats";
@@ -400,7 +399,7 @@ export function drawMathRaceFrame(
   size: FrameSize,
 ): void {
   background(ctx, skin, size);
-  header(ctx, skin, size, "WHICH ONE WINS?", "balls break platforms · formula = power");
+  header(ctx, skin, size, "Which one wins?", "");
   const { from } = snapshotAt(result.snapshots, timeSec);
   const finishSec = result.durationSec - 4;
   const slowMo = clamp((timeSec - (finishSec - 8)) / 8, 0, 1);
@@ -486,6 +485,5 @@ export function drawMathRaceFrame(
     ctx.fillRect(0, ARENA_Y, size.width, barHeight);
     ctx.fillRect(0, ARENA_Y + ARENA_HEIGHT - barHeight, size.width, barHeight);
   }
-  border(ctx, skin);
-  footer(ctx, skin, size, result.events, timeSec, "Comment your lane", timeSec / result.durationSec);
+  
 }
