@@ -2,8 +2,9 @@ import { clamp, type SimEvent } from "@sve/core";
 import { buildTimeline, cameraAt, type Direction, type Timeline } from "@sve/director";
 import { drawBackdrop, type Ctx, type SpriteBank } from "@sve/render";
 import type { Skin } from "@sve/skins";
+import type { z } from "zod";
 import type { FormatDefinition, SimulationResult, VideoMetadata } from "./contract";
-import { clockEvents, drawClock } from "./clock";
+import { clockEvents, drawClock, type ClockStyle } from "./clock";
 import { applyCamera, drawCaption, drawRewind, drawSpotlight } from "./overlays";
 import type { VideoSpec } from "./spec";
 
@@ -37,6 +38,10 @@ export interface FormatHandle {
   name: string;
   references: readonly string[];
   factions: { min: number; max: number };
+  /** Source of the parameter forms in the Studio. */
+  paramsSchema: z.ZodType;
+  /** Clock shown when a spec does not choose one. */
+  defaultClock: ClockStyle;
   evaluate(run: RunOptions, skin: Skin): SeedReport;
   open(run: RunOptions, skin: Skin): Session;
 }
@@ -44,6 +49,7 @@ export interface FormatHandle {
 export function sealFormat<TParams extends object, TResult extends SimulationResult>(
   format: FormatDefinition<TParams, TResult>,
 ): FormatHandle {
+  const defaultClock = format.clock?.style ?? "none";
   const prepare = ({ params, seed, coldOpen, clock }: RunOptions, skin: Skin) => {
     const count = skin.factions.length;
     if (count < format.factions.min || count > format.factions.max) {
@@ -55,7 +61,7 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
     const result = format.simulate(parsed, seed, skin);
     const direction = format.direct(result, skin);
     if (!coldOpen) delete direction.coldOpen;
-    const clockStyle = clock ?? format.clock?.style ?? "none";
+    const clockStyle = clock ?? defaultClock;
     const events = clockStyle === "none" ? result.events : [...result.events, ...clockEvents(result)].sort((a, b) => a.timeSec - b.timeSec);
     if (clockStyle !== "none") direction.shake = { clock: 5, ...direction.shake };
     return { parsed, result, events, clockStyle, direction, timeline: buildTimeline(result.durationSec, direction) };
@@ -66,6 +72,8 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
     name: format.name,
     references: format.references,
     factions: format.factions,
+    paramsSchema: format.paramsSchema,
+    defaultClock,
     evaluate(run, skin) {
       const { result, timeline } = prepare(run, skin);
       return { seed: run.seed, score: format.score(result), videoSec: timeline.durationSec, stats: result.stats };
