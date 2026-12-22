@@ -1,10 +1,11 @@
-import { dressSkin, FORMATS, getFormat, videoSpecSchema, type SeedReport, type VideoSpec } from "@sve/formats";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { dressSkin, FORMATS, videoSpecSchema, type SeedReport, type VideoSpec } from "@sve/formats";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { measureDelivery, PEAK_LIMIT_DB, reportDelivery } from "./qa";
+import { mine } from "./mine";
+import { openSpec, renderVideo } from "./produce";
+import { reportDelivery } from "./qa";
 import { createRenderer, type Renderer } from "./renderer";
 import { tileImages } from "./sheet";
 import { writeSoundtrack } from "./soundtrack";
@@ -56,22 +57,8 @@ function specFromArgs(): VideoSpec {
   });
 }
 
-/** Seeds outside the 30 to 60 second target need far more drama to rank. */
-const lengthPenalty = (videoSec: number): number => 2 * Math.max(0, 30 - videoSec, videoSec - 60);
-
-function mine(spec: VideoSpec, count: number): SeedReport[] {
-  const format = getFormat(spec.format);
-  const skin = dressSkin(loadSkin(spec.skin), spec);
-  return Array.from({ length: count }, (_, i) => format.evaluate({ ...spec, seed: `${spec.format}-${i}` }, skin))
-    .filter((report) => Number.isFinite(report.score))
-    .map((report) => ({ ...report, score: report.score - lengthPenalty(report.videoSec) }))
-    .sort((a, b) => b.score - a.score);
-}
-
-function openSpec(spec: VideoSpec) {
-  const skin = loadSkin(spec.skin);
-  const dressed = dressSkin(skin, spec);
-  return { skin, dressed, session: getFormat(spec.format).open(spec, dressed) };
+function mineSpec(spec: VideoSpec, count: number): SeedReport[] {
+  return mine(spec, dressSkin(loadSkin(spec.skin), spec), count);
 }
 
 function renderAudio(spec: VideoSpec): string {
@@ -82,42 +69,9 @@ function renderAudio(spec: VideoSpec): string {
   return output;
 }
 
-/**
- * Joins picture and sound. AAC can overshoot the mastered peak, so a hot
- * result is encoded once more, lower by the measured excess.
- */
-function mux(picture: string, sound: string, output: string): void {
-  const encode = (gainDb: number): void => {
-    execFileSync("ffmpeg", [
-      "-y", "-loglevel", "error", "-i", picture, "-i", sound,
-      "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", `volume=${gainDb.toFixed(2)}dB`, "-c:a", "aac", "-b:a", "256k",
-      "-shortest", "-movflags", "+faststart", output,
-    ]);
-  };
-  encode(0);
-  const peak = measureDelivery(output).loudness?.truePeakDb ?? -Infinity;
-  if (peak > PEAK_LIMIT_DB) encode(PEAK_LIMIT_DB - 0.2 - peak);
-}
-
-/** Renders picture and sound, muxes them and writes the posting text. */
-async function renderVideo(renderer: Renderer, spec: VideoSpec, runDir: string): Promise<boolean> {
-  const { skin, dressed, session } = openSpec(spec);
+async function renderAndReport(renderer: Renderer, spec: VideoSpec, runDir: string): Promise<boolean> {
   const startedAt = Date.now();
-  const directory = mkdtempSync(join(tmpdir(), "sve-render-"));
-  const output = join(runDir, `${spec.id}.mp4`);
-  mkdirSync(runDir, { recursive: true });
-  try {
-    const picture = join(directory, "picture.mp4");
-    const sound = join(directory, "sound.wav");
-    writeSoundtrack(session, dressed.audio, sound);
-    const fps = values.draft ? 30 : Number(values.fps);
-    await renderer.video({ spec, skin, fps, expectedDurationSec: session.timeline.durationSec }, picture, 1);
-    mux(picture, sound, output);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-  const { title, description, hashtags } = session.metadata;
-  writeFileSync(join(runDir, `${spec.id}.txt`), `${title}\n\n${description}\n\n${hashtags.join(" ")}\n`);
+  const { output, skin } = await renderVideo(renderer, spec, { runDir, fps: values.draft ? 30 : Number(values.fps) });
   console.log(`${spec.id} rendered in ${((Date.now() - startedAt) / 1000).toFixed(0)}s${skin.requiresRightsReview ? "  (RIGHTS REVIEW before posting)" : ""}`);
   return reportDelivery(output);
 }
@@ -175,7 +129,7 @@ switch (command) {
     }
     break;
   case "mine":
-    for (const report of mine(specFromArgs(), Number(values.count)).slice(0, 8)) {
+    for (const report of mineSpec(specFromArgs(), Number(values.count)).slice(0, 8)) {
       console.log(`${report.seed}\tscore ${report.score.toFixed(1)}\tvideo ${report.videoSec.toFixed(1)}s\t${JSON.stringify(report.stats)}`);
     }
     break;
@@ -188,7 +142,7 @@ switch (command) {
   case "render": {
     const runDir = renderRunDir(new Date());
     await withRenderer(selectedSpecs(), async (renderer, spec) => {
-      if (!(await renderVideo(renderer, spec, runDir))) process.exitCode = 1;
+      if (!(await renderAndReport(renderer, spec, runDir))) process.exitCode = 1;
     });
     console.log(`Videos in ${runDir}`);
     break;

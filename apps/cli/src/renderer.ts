@@ -1,5 +1,5 @@
 import { bundle } from "@remotion/bundler";
-import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { openBrowser, renderMedia, renderStill, selectComposition, type CancelSignal } from "@remotion/renderer";
 import type { VideoSpec } from "@sve/formats";
 import type { Skin } from "@sve/skins";
 import { join } from "node:path";
@@ -10,6 +10,12 @@ export interface RenderInput {
   skin: Skin;
   fps: number;
   expectedDurationSec: number;
+}
+
+/** Hooks for a caller that shows or stops a render in progress. */
+export interface PictureOptions {
+  onProgress?: (progress: { fraction: number; renderedFrames: number }) => void;
+  cancelSignal?: CancelSignal;
 }
 
 const chromiumOptions = { gl: "angle" } as const;
@@ -48,7 +54,7 @@ export async function createRenderer() {
       await Promise.all(Array.from({ length: 4 }, worker));
     },
     /** Renders the silent picture track. */
-    async video(input: RenderInput, output: string, scale: number): Promise<void> {
+    async video(input: RenderInput, output: string, scale: number, { onProgress, cancelSignal }: PictureOptions = {}): Promise<void> {
       await renderMedia({
         serveUrl,
         composition: await compose(input),
@@ -63,6 +69,8 @@ export async function createRenderer() {
         scale,
         chromiumOptions,
         concurrency: 6,
+        ...(cancelSignal ? { cancelSignal } : {}),
+        ...(onProgress ? { onProgress: ({ progress, renderedFrames }) => onProgress({ fraction: progress, renderedFrames }) } : {}),
       });
     },
     close: () => browser.close({ silent: true }),
