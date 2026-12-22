@@ -7,7 +7,7 @@ import { clockStyleSchema } from "./clock";
  * what the spec wrote, or defaults would erase the skin's own values.
  */
 function overridesOf<TShape extends z.ZodRawShape>(schema: z.ZodObject<TShape>): z.ZodType<Partial<z.output<z.ZodObject<TShape>>>> {
-  const fields = Object.entries(schema.shape).map(([key, field]) => [key, (field instanceof z.ZodDefault ? field.removeDefault() : (field as z.ZodType)).optional()]);
+  const fields = Object.entries(schema.shape).map(([key, field]) => [key, z.optional(field instanceof z.ZodDefault ? field.unwrap() : field)]);
   return z.object(Object.fromEntries(fields)) as unknown as z.ZodType<Partial<z.output<z.ZodObject<TShape>>>>;
 }
 
