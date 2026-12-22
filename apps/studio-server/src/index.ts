@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { ASSETS_DIR, OUT_DIR, ROOT, SKINS_DIR, SPECS_DIR, VIDEOS_DIR } from "@sve/cli/workspace";
+import { ASSETS_DIR, OUT_DIR, OWN_SKINS_DIR, OWN_SPECS_DIR, ROOT, SKINS_DIR, SPECS_DIR, VIDEOS_DIR } from "@sve/cli/workspace";
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createApp } from "./app";
@@ -11,7 +11,7 @@ const HOST = "127.0.0.1";
 const API_PORT = 5274;
 const UI_PORT = 5273;
 
-const paths = { specs: SPECS_DIR, skins: SKINS_DIR, assets: ASSETS_DIR, out: OUT_DIR, videos: VIDEOS_DIR };
+const paths = { specs: OWN_SPECS_DIR, skins: OWN_SKINS_DIR, templateSpecs: SPECS_DIR, templateSkins: SKINS_DIR, assets: ASSETS_DIR, out: OUT_DIR, videos: VIDEOS_DIR };
 // Two processes, so a soundtrack in progress never delays a save.
 const checks = new EngineProcess();
 const sound = new EngineProcess();

@@ -1,7 +1,8 @@
 # Specs
 
-- `videos/*.json`: one reproducible video per file. The schema is
-  `packages/formats/src/spec.ts`.
+- `videos/*.json`: template videos, one reproducible video per file. The schema
+  is `packages/formats/src/spec.ts`. Your own videos have the same shape and go in
+  `library/videos/`, out of git.
 - `formats/*.md`: what each format must reproduce from its reference.
 
 ```json
@@ -23,4 +24,4 @@ default: `both` in `territory`, `none` elsewhere. In the last ten seconds it
 turns red, shakes and ticks (`clock` event, `clack` sound by default).
 
 Only the first four fields are required. The file name must equal `id`. Tests
-replay every spec and require an ending and 30 to 60 seconds.
+replay every template and require an ending and 30 to 60 seconds.

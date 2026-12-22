@@ -23,12 +23,12 @@ const USAGE = `Usage: npm run cli -- <command>
                                             contact sheet without rendering video
   audio  <spec>                             soundtrack only, as WAV
   song   <id> [--from s]                    listens to a song in assets/uploads/music
-                                            and prints the                                             "song" to paste in the "audio" of a spec
+                                            and prints the "song" to paste in the "audio" of a spec
   render <spec...> | --all [--draft]        finished videos with sound, then QA;
                                             each run gets its own out/videos/<date>_<time>
   qa     <file...>                          delivery check: size, length, loudness, peak
 
-A <spec> is an id in specs/videos or a path to a JSON file.`;
+A <spec> is an id in library/videos or specs/videos, or a path to a JSON file.`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -94,8 +94,8 @@ async function withRenderer(specs: readonly VideoSpec[], job: (renderer: Rendere
 
 /** Specs named on the command line, every spec with `--all`, or one built from flags. */
 function selectedSpecs(): VideoSpec[] {
-  if (values.all) return listSpecs().map(loadSpec);
-  return args.length > 1 ? args.map(loadSpec) : [specFromArgs()];
+  if (values.all) return listSpecs().map((id) => loadSpec(id));
+  return args.length > 1 ? args.map((reference) => loadSpec(reference)) : [specFromArgs()];
 }
 
 async function sheet(renderer: Renderer, spec: VideoSpec): Promise<void> {

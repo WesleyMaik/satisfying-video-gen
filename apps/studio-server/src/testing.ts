@@ -19,7 +19,15 @@ export const validSpec = (id: string, skin = "duel") => ({ id, format: "territor
 /** A throwaway repository layout; tests never write to the real one. */
 export function createWorkspace(): { paths: StudioPaths; dispose: () => void } {
   const root = mkdtempSync(join(tmpdir(), "sve-studio-test-"));
-  const paths = { specs: join(root, "specs"), skins: join(root, "skins"), assets: join(root, "assets"), out: join(root, "out"), videos: join(root, "out", "videos") };
+  const paths = {
+    specs: join(root, "specs"),
+    skins: join(root, "skins"),
+    templateSpecs: join(root, "template-specs"),
+    templateSkins: join(root, "template-skins"),
+    assets: join(root, "assets"),
+    out: join(root, "out"),
+    videos: join(root, "out", "videos"),
+  };
   for (const folder of Object.values(paths)) mkdirSync(folder);
   writeFileSync(join(paths.skins, "duel.json"), JSON.stringify(validSkin("duel")));
   return { paths, dispose: () => rmSync(root, { recursive: true, force: true }) };

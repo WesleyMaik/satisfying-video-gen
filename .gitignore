@@ -2,6 +2,8 @@ node_modules/
 dist/
 out/
 references/
+# Videos and looks of the owner; they win over the templates in specs/videos and skins.
+/library/
 # Pictures, sounds and songs of the owner; see its README.
 assets/uploads/*
 !assets/uploads/README.md

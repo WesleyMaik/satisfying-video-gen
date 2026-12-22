@@ -5,7 +5,7 @@ import type { SkinEntry, VideoEntry } from "./api";
 import { castRange, exampleOf, looksFor, withStep } from "./skins";
 
 const look = (id: string, count: number, error: string | null = null): SkinEntry => ({ id, skin: { factions: Array.from({ length: count }, () => ({})) }, revision: "1", error, usedBy: [] });
-const video = (id: string, format: string, skin: string, draftReason: string | null = null): VideoEntry => ({ id, spec: { id, format, skin }, skin: null, revision: "1", draftReason, error: null, outputs: [], updatedAt: 0 });
+const video = (id: string, format: string, skin: string, draftReason: string | null = null): VideoEntry => ({ id, spec: { id, format, skin }, source: "own", skin: null, revision: "1", draftReason, error: null, outputs: [], updatedAt: 0 });
 const skins = [look("quiz", 1), look("dice", 1), look("spare", 1), look("trio", 3), look("broken", 1, "bad")];
 const videos = [video("draft", "flag", "quiz", "too short"), video("a", "flag", "quiz"), video("b", "dice", "dice")];
 const idsFor = (format: string, current?: string) => looksFor(getFormat(format), { skins, videos }, current).map(({ id }) => id);
@@ -29,7 +29,7 @@ test("one step gets a sound without touching the others", () => {
   assert.deepEqual(withStep([], 2, -5, 0), [0, 0, -5]);
 });
 
-test("a published video represents its format before a draft", () => {
+test("a finished video represents its format before a draft", () => {
   assert.equal(exampleOf("flag", { videos })?.id, "a");
   assert.equal(exampleOf("maze", { videos }), undefined);
 });

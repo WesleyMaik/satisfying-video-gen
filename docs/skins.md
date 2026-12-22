@@ -1,6 +1,8 @@
 # Skins
 
-A skin is one JSON file in `skins/`: contestants, colors, text and sound.
+A skin is one JSON file: contestants, colors, text and sound. The templates are
+in `skins/`; yours go in `library/skins/`, out of git, and replace a template
+of the same name.
 Any format accepts any skin with a supported number of factions
 (`npm run cli -- formats`). Formats draw only part of a skin: each one lists it in
 `uses`, and the Studio, which calls a skin a "look", hides the rest.

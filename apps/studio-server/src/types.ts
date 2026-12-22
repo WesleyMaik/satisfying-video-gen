@@ -11,6 +11,12 @@ export interface OutputFile {
   updatedAt: number;
 }
 
+/**
+ * `template`: as the project ships it. `edited`: a template with changes of
+ * the owner, in `library/`. `own`: made by the owner.
+ */
+export type VideoSource = "template" | "edited" | "own";
+
 /** One video: its spec file, its unfinished draft, or both. */
 export interface VideoEntry {
   id: string;
@@ -18,9 +24,10 @@ export interface VideoEntry {
   spec: unknown;
   /** Skin edits held back with a draft; null when the skin file is current. */
   skin: unknown;
-  /** Hash of `specs/videos/<id>.json`; null while only a draft exists. */
+  source: VideoSource;
+  /** Hash of the spec file in use; null while only a draft exists. */
   revision: string | null;
-  /** Why the latest edit is not in `specs/videos`; null when it is. */
+  /** Why the latest edit is only a draft; null when it is saved. */
   draftReason: string | null;
   /** Why the file cannot be opened. */
   error: string | null;
@@ -33,7 +40,7 @@ export interface SkinEntry {
   skin: unknown;
   revision: string;
   error: string | null;
-  /** Published videos that use this skin. */
+  /** Saved videos that use this skin. */
   usedBy: string[];
 }
 

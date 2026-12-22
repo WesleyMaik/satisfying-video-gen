@@ -41,8 +41,9 @@ export function withStep<T>(values: readonly T[], step: number, value: T, empty:
   return next;
 }
 
-/** The video that best shows what a format looks like: a published one before a draft. */
+/** The video that best shows what a format looks like: a finished template first, so the pictures of the games stay put. */
 export function exampleOf(formatId: string, { videos }: Pick<LibraryData, "videos">): VideoEntry | undefined {
   const made = videos.filter((entry) => entry.error === null && asObject(entry.spec).format === formatId);
-  return made.find((entry) => entry.draftReason === null) ?? made[0];
+  const finished = made.filter((entry) => entry.draftReason === null);
+  return finished.find((entry) => entry.source === "template") ?? finished[0] ?? made[0];
 }

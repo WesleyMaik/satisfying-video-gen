@@ -81,12 +81,12 @@ A local web app (`npm run app`) for making and tweaking videos without touching 
 | Library | New video |
 | --- | --- |
 | <img src="docs/images/studio-library.jpg" alt="Studio library with every video" width="100%"> | <img src="docs/images/studio-new-video.jpg" alt="Choosing a game for a new video" width="100%"> |
-| Every video in `specs/videos/`, filtered by game | Pick a game by its picture; the Studio tries a few runs and opens the best one |
+| Your videos and the templates, filtered by game | Pick a game by its picture; the Studio tries a few runs and opens the best one |
 | **Editor** | **Sound** |
 | <img src="docs/images/studio-editor.jpg" alt="Studio editor with preview, timeline and inspector" width="100%"> | <img src="docs/images/studio-sound.jpg" alt="Sound and pitch of each evolution" width="100%"> |
 | Live preview, timeline, search for a better run and who should win | A sound and a pitch for each evolution, each with a play button |
 
-The inspector shows only what changes the chosen game. The Studio reads and writes the same `specs/videos/` and `skins/` files as the CLI. A video that cannot be published yet (no ending, or outside 30 to 60 seconds) stays as a draft in `out/.studio/drafts/`.
+The inspector shows only what changes the chosen game. The videos in `specs/videos/` and the looks in `skins/` are templates that the Studio never changes: what you create or edit is saved in `library/`, which Git ignores, so back that folder up yourself. A file there replaces the template with the same name, in the CLI too, and an edited template can be restored. Any length can be saved and rendered; outside 30 to 60 seconds you get a warning. Only a run without an ending stays as a draft in `out/.studio/drafts/`.
 
 ## Games
 
@@ -178,7 +178,7 @@ npm run cli -- render --all                                       # every video
 npm run studio                                                    # the composition in Remotion Studio
 ```
 
-To make a video by hand, copy a file in `specs/videos/`, change `skin` or `seed`, look at its sheet and render it. `npm run cli` lists every command.
+To make a video by hand, copy a file from `specs/videos/` to `library/videos/`, change its `id` and file name, then the `skin` or `seed`, look at its sheet and render it. `npm run cli` lists every command.
 
 Checks:
 
@@ -193,9 +193,10 @@ npm run typecheck
 AGENTS.md, CLAUDE.md     agent rules (CLAUDE.md points to AGENTS.md)
 apps/                    cli, studio (Remotion), studio-server (local API), studio-web (the Studio)
 packages/                core, sim, skins, render, director, formats, audio
-specs/videos/            one JSON file per video
+library/                 your videos and looks (Git-ignored)
+specs/videos/            template videos, one JSON file each
 specs/formats/           what each game must reproduce from its reference
-skins/                   looks: characters, colors, text and sound
+skins/                   template looks: characters, colors, text and sound
 assets/                  images, flags, emoji, fonts and your sound effects
 docs/                    guides and README images
 out/                     renders, sheets and drafts (Git-ignored)
@@ -207,7 +208,7 @@ out/                     renders, sheets and drafts (Git-ignored)
 - **Engagement first, within the rules of the game.** The run can be picked for its hook or its winner; what viewers see still makes sense.
 - **Direction is data.** Games describe beats; only the director moves time or the camera.
 - **Sound follows events.** No effect is placed by hand.
-- **One format for everyone.** The Studio, the CLI and agents edit the same files.
+- **One format for everyone.** The Studio, the CLI and agents read and write the same kind of files.
 
 ## Documentation
 

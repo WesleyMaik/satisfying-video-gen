@@ -20,12 +20,13 @@ import { toast } from "../ui/toast";
 
 const formatName = (id: unknown): string => FORMATS.find((format) => format.id === id)?.name ?? String(id ?? "Unknown");
 
-/** Every spec in specs/videos and every draft, newest first, as 9:16 cards. */
+/** Every video as a 9:16 card: the ones of the owner first, then the templates. */
 export function LibraryPage() {
   const library = useLoaderData<LibraryData>();
   const [query, setQuery] = useState("");
   const [formats, setFormats] = useState<string[]>([]);
   const cards = useMemo(() => library.videos.map((entry) => ({ entry, spec: asObject(entry.spec), title: titleOf(entry.spec, skinOf(entry, library), entry.id) })), [library]);
+  const yours = library.videos.filter((entry) => entry.source !== "template").length;
   const needle = query.trim().toLowerCase();
   const visible = cards.filter(
     ({ entry, spec, title }) =>
@@ -42,7 +43,8 @@ export function LibraryPage() {
               Oddly <span className="text-primary">satisfying</span>
             </h1>
             <p className="text-sm text-muted-foreground">
-              {cards.length} {cards.length === 1 ? "video" : "videos"} in <code className="font-mono">specs/videos/</code>
+              {yours > 0 && `${yours} of yours and `}
+              {cards.length - yours} templates. Edit a template and the Studio keeps a copy for you.
             </p>
           </div>
           <SearchField label="Find a video…" value={query} onValueChange={setQuery} shortcut className="w-72" />
@@ -104,12 +106,11 @@ function VideoCard({ entry, title, subtitle, library }: { entry: VideoEntry; tit
         <DeleteVideoDialog
           entry={entry}
           title={title}
-          library={library}
           onDeleted={() => {
-            toast.add({ title: `Deleted “${title}”` });
+            toast.add({ title: entry.source === "edited" ? `“${title}” is the template again` : `Deleted “${title}”` });
             void revalidate();
           }}
-          trigger={<Button size="icon-sm" variant="secondary" title="Delete" className={`${HOVER_BUTTON} hover:text-destructive`} />}
+          trigger={<Button size="icon-sm" variant="secondary" className={`${HOVER_BUTTON} hover:text-destructive`} />}
         />
       </span>
     </li>
@@ -124,6 +125,7 @@ function VideoBadges({ entry, library }: { entry: VideoEntry; library: LibraryDa
           Invalid
         </Badge>
       )}
+      {entry.source !== "template" && <Badge>{entry.source === "edited" ? "Edited" : "Yours"}</Badge>}
       {entry.draftReason !== null && (
         <Badge variant="secondary" title={entry.draftReason}>
           Draft

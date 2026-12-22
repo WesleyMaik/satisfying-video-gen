@@ -9,8 +9,8 @@ A video is a JSON spec: `format + skin + seed`. Everything else is derived.
 
 | Goal | Edit | Read first |
 | --- | --- | --- |
-| New video from existing parts | `specs/videos/<id>.json` | `specs/README.md` |
-| New look, characters or sounds | `skins/<id>.json`, `assets/` | `docs/skins.md` |
+| New video from existing parts | `library/videos/<id>.json` (`specs/videos/` for a template) | `specs/README.md` |
+| New look, characters or sounds | `library/skins/<id>.json`, `assets/uploads/` (`skins/`, `assets/` for a template) | `docs/skins.md` |
 | Hook, zoom, freeze, slow motion | a format's `direct()` | `docs/direction.md` |
 | Music bed, effect or meme sound | `packages/audio` | `docs/audio.md` |
 | Local editor (`npm run app`) | `apps/studio-web`, `apps/studio-server` | `README.md` |
@@ -54,7 +54,9 @@ next to the reference sheet in `references/` when fidelity is the question.
    characters need `requiresRightsReview: true`.
 7. **Sound follows events.** Never place a sound by hand on the video clock.
 8. **Generated files and uploads stay out of git**: `out/`, `references/`,
-   `assets/uploads/`.
+   `assets/uploads/`, and `library/`, the videos and looks of the owner. A file
+   there replaces the template of the same name. Change `specs/videos/` and
+   `skins/` only when asked for a template; they must not use uploads.
 
 ## Code
 

@@ -10,18 +10,22 @@ import { messageOf, StudioError } from "./errors";
 import { resolveInside, statOrNull } from "./files";
 import { formatJson } from "./format-json";
 import type { CheckOutcome } from "./job-protocol";
-import type { LibraryData, OutputFile, SaveRequest, SaveResult, SkinEntry, SongFile, SoundFile, VideoEntry } from "./types";
+import type { LibraryData, OutputFile, SaveRequest, SaveResult, SkinEntry, SongFile, SoundFile, VideoEntry, VideoSource } from "./types";
 
 export interface StudioPaths {
+  /** Videos and skins of the owner; the only ones the Studio writes. */
   specs: string;
   skins: string;
+  /** The ones the project ships, replaced by a file of the owner with the same name. */
+  templateSpecs: string;
+  templateSkins: string;
   assets: string;
   out: string;
   /** One folder per render run. */
   videos: string;
 }
 
-/** Simulates specs with their skins and says whether they can be published. */
+/** Simulates specs with their skins and says whether they can be rendered. */
 export type Check = (items: { spec: unknown; skin: unknown }[]) => Promise<CheckOutcome[]>;
 
 export const idSchema = z.string().max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase letters, numbers and single dashes");
@@ -37,6 +41,8 @@ const readText = (path: string): string | null => (existsSync(path) ? readFileSy
 const namesIn = (folder: string, pattern: RegExp): string[] =>
   existsSync(folder) ? readdirSync(folder).filter((file) => pattern.test(file)).sort() : [];
 
+const idsIn = (...folders: string[]): string[] => [...new Set(folders.flatMap((folder) => namesIn(folder, /\.json$/).map((file) => parse(file).name)))].sort();
+
 function writeAtomic(path: string, text: string): void {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.tmp`;
@@ -45,8 +51,8 @@ function writeAtomic(path: string, text: string): void {
 }
 
 /**
- * The files the CLI and agents use, plus drafts in `out/.studio`. A spec only
- * reaches `specs/videos` when it would pass the repository tests.
+ * The files the CLI and agents use, plus drafts in `out/.studio`. Templates are
+ * read and never written: editing one saves a copy for the owner, out of git.
  */
 export class StudioStore {
   readonly #paths: StudioPaths;
@@ -60,13 +66,12 @@ export class StudioStore {
   }
 
   library(engineStamp: string): LibraryData {
-    const { specs, skins, assets } = this.#paths;
-    const drafts = namesIn(this.#draftsDir, /\.json$/).map((file) => parse(file).name);
-    const ids = new Set([...namesIn(specs, /\.json$/).map((file) => parse(file).name), ...drafts]);
+    const { specs, templateSpecs, skins, templateSkins, assets } = this.#paths;
     const stem = (file: string): string => parse(file).name;
+    const own = (video: VideoEntry): number => (video.source === "template" ? 0 : 1);
     return {
-      videos: [...ids].map((id) => this.video(id)).sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)),
-      skins: namesIn(skins, /\.json$/).map((file) => this.#skin(stem(file))),
+      videos: idsIn(specs, templateSpecs, this.#draftsDir).map((id) => this.video(id)).sort((a, b) => own(b) - own(a) || b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)),
+      skins: idsIn(skins, templateSkins).map((id) => this.#skin(id)),
       sounds: this.sounds(),
       songs: this.songs(),
       sprites: { emoji: namesIn(join(assets, "emoji"), /\.svg$/).map(stem), flags: namesIn(join(assets, "flags"), /\.svg$/).map(stem) },
@@ -83,12 +88,13 @@ export class StudioStore {
   }
 
   video(id: string): VideoEntry {
-    const path = this.#specPath(id);
+    const path = this.#specInUse(id);
     const text = readText(path);
     const draft = this.#draft(id);
     if (text === null && !draft) throw new StudioError(`Unknown video "${id}"`, 404);
     const base = {
       id,
+      source: this.#source(id),
       skin: draft?.skin ?? null,
       revision: text === null ? null : revisionOf(text),
       draftReason: draft?.reason ?? null,
@@ -122,10 +128,10 @@ export class StudioStore {
     );
   }
 
-  /** Creates a video; it starts as a draft when it cannot be published yet. */
+  /** Creates a video; it starts as a draft when it cannot be rendered yet. */
   create(id: string, request: Pick<SaveRequest, "spec" | "skin">): Promise<SaveResult> {
     return this.#exclusive(() => {
-      if (existsSync(this.#specPath(id)) || existsSync(this.#draftPath(id))) throw new StudioError(`"${id}" already exists`, 409);
+      if (existsSync(this.#specInUse(id)) || existsSync(this.#draftPath(id))) throw new StudioError(`"${id}" already exists`, 409);
       return this.#save(id, { ...request, revision: null, skinRevision: null });
     });
   }
@@ -137,19 +143,25 @@ export class StudioStore {
     });
   }
 
-  /** Removes the spec and its draft; skins and finished renders stay. */
+  /**
+   * Removes the spec and its draft; skins and finished renders stay. An edited
+   * template returns to how it was, with its look if no other video uses it.
+   */
   delete(id: string): Promise<void> {
     return this.#exclusive(async () => {
-      this.video(id);
+      const { source } = this.video(id);
+      if (source === "template") throw new StudioError(`"${id}" is a template of the project and cannot be deleted`, 409);
+      const look = source === "edited" ? this.#editedLook(id) : null;
+      if (look) rmSync(look, { force: true });
       rmSync(this.#specPath(id), { force: true });
       rmSync(this.#draftPath(id), { force: true });
     });
   }
 
-  /** Returns to the published file. */
+  /** Returns to the saved file. */
   discardDraft(id: string): Promise<void> {
     return this.#exclusive(async () => {
-      if (!existsSync(this.#specPath(id))) throw new StudioError(`"${id}" has no published version to return to`, 409);
+      if (!existsSync(this.#specInUse(id))) throw new StudioError(`"${id}" has no saved version to return to`, 409);
       rmSync(this.#draftPath(id), { force: true });
     });
   }
@@ -158,8 +170,8 @@ export class StudioStore {
     const spec = this.#parseSpec(id, request.spec);
     const specPath = this.#specPath(id);
     const skinPath = this.#skinPath(spec.skin);
-    const specText = readText(specPath);
-    const skinText = readText(skinPath);
+    const specText = readText(this.#specInUse(id));
+    const skinText = readText(this.#skinInUse(spec.skin));
     const conflict = (path: string): StudioError =>
       new StudioError(`${basename(path)} changed on disk since it was opened. Reload to see the new version.`, 409, "conflict");
     if (specText !== null && revisionOf(specText) !== request.revision) throw conflict(specPath);
@@ -204,7 +216,7 @@ export class StudioStore {
 
   /** A shared skin changes only on request, and never breaks another video. */
   async #guardShared(id: string, skinId: string, skin: unknown, confirmed: boolean): Promise<void> {
-    const others = this.#publishedUsing(skinId).filter((other) => other.id !== id);
+    const others = this.#savedUsing(skinId).filter((other) => other.id !== id);
     if (others.length === 0) return;
     const names = (list: { id: string }[]): string => list.map((other) => other.id).join(", ");
     if (!confirmed) throw new StudioError(`"${skinId}" is also used by ${names(others)}`, 409, "shared");
@@ -213,10 +225,10 @@ export class StudioStore {
     if (broken.length > 0) throw new StudioError(`This change would break ${names(broken)}. Save it as a new skin.`, 409, "shared");
   }
 
-  #publishedUsing(skinId: string): { id: string; spec: unknown }[] {
-    return namesIn(this.#paths.specs, /\.json$/).flatMap((file) => {
+  #savedUsing(skinId: string): { id: string; spec: unknown }[] {
+    return idsIn(this.#paths.specs, this.#paths.templateSpecs).flatMap((id) => {
       try {
-        const spec: unknown = JSON.parse(readFileSync(join(this.#paths.specs, file), "utf8"));
+        const spec: unknown = JSON.parse(readFileSync(this.#specInUse(id), "utf8"));
         const parsed = videoSpecSchema.safeParse(spec);
         return parsed.success && parsed.data.skin === skinId ? [{ id: parsed.data.id, spec }] : [];
       } catch {
@@ -225,9 +237,24 @@ export class StudioStore {
     });
   }
 
+  #source(id: string): VideoSource {
+    if (!existsSync(this.#templateSpecPath(id))) return "own";
+    return existsSync(this.#specPath(id)) || this.#editedLook(id) ? "edited" : "template";
+  }
+
+  /** The owner's version of a template skin that only this video uses. */
+  #editedLook(id: string): string | null {
+    for (const skinId of idsIn(this.#paths.skins)) {
+      if (!existsSync(this.#templateSkinPath(skinId))) continue;
+      const users = this.#savedUsing(skinId);
+      if (users.length === 1 && users[0]?.id === id) return this.#skinPath(skinId);
+    }
+    return null;
+  }
+
   #skin(id: string): SkinEntry {
-    const text = readFileSync(this.#skinPath(id), "utf8");
-    const base = { id, revision: revisionOf(text), usedBy: this.#publishedUsing(id).map((video) => video.id) };
+    const text = readFileSync(this.#skinInUse(id), "utf8");
+    const base = { id, revision: revisionOf(text), usedBy: this.#savedUsing(id).map((video) => video.id) };
     try {
       const skin: unknown = JSON.parse(text);
       parseSkin(skin, `${id}.json`);
@@ -243,7 +270,7 @@ export class StudioStore {
     try {
       return draftSchema.parse(JSON.parse(text));
     } catch {
-      // A damaged draft must not hide the published file.
+      // A damaged draft must not hide the saved file.
       return null;
     }
   }
@@ -257,8 +284,24 @@ export class StudioStore {
   #specPath(id: string): string {
     return resolveInside(this.#paths.specs, `${id}.json`);
   }
+  #templateSpecPath(id: string): string {
+    return resolveInside(this.#paths.templateSpecs, `${id}.json`);
+  }
+  #specInUse(id: string): string {
+    const own = this.#specPath(id);
+    const template = this.#templateSpecPath(id);
+    return !existsSync(own) && existsSync(template) ? template : own;
+  }
   #skinPath(id: string): string {
     return resolveInside(this.#paths.skins, `${id}.json`);
+  }
+  #templateSkinPath(id: string): string {
+    return resolveInside(this.#paths.templateSkins, `${id}.json`);
+  }
+  #skinInUse(id: string): string {
+    const own = this.#skinPath(id);
+    const template = this.#templateSkinPath(id);
+    return !existsSync(own) && existsSync(template) ? template : own;
   }
 
   #exclusive<T>(job: () => Promise<T>): Promise<T> {

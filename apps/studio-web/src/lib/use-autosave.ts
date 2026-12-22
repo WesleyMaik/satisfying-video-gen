@@ -5,14 +5,14 @@ import { asObject, sameJson } from "./json";
 import type { PreviewState } from "./use-preview";
 
 /**
- * `draft`: kept, but it cannot be published yet. `choice`: a shared skin
+ * `draft`: kept, but it cannot be rendered yet. `choice`: a shared skin
  * changed and the user must say whether the other videos change too.
  */
 export type SaveStatus = "saved" | "saving" | "draft" | "invalid" | "choice" | "conflict" | "failed";
 
 export interface SaveState {
   status: SaveStatus;
-  /** What keeps the video from being saved or published. */
+  /** What keeps the video from being saved or rendered. */
   reason: string | null;
   /** Other videos that use the edited skin. */
   sharedWith: string[];

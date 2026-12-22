@@ -128,12 +128,11 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
                 <DeleteVideoDialog
                   entry={entry}
                   title={title}
-                  library={library}
                   onDeleted={() => {
                     leaving.current = true;
                     navigate("/");
                   }}
-                  trigger={<Button size="icon" variant="outline" disabled={rendering} title="Delete video" className="hover:text-destructive" />}
+                  trigger={<Button size="icon" variant="outline" disabled={rendering} className="hover:text-destructive" />}
                 />
                 <Button variant="secondary" title={renderBlock ?? "Faster, at 30 fps"} disabled={renderBlock !== null} onClick={() => void render(true)}>
                   Quick render
@@ -230,7 +229,7 @@ function VideoList({ library, selectedId }: { library: LibraryData; selectedId: 
         <EntityList label="Videos" selectedId={selectedId} onSelect={(id) => navigate(`/videos/${id}`)} items={items} empty={<p className="p-3 text-xs text-muted-foreground">No video matches.</p>} />
       </StudioColumnBody>
       <StudioColumnFooter>
-        Edits save to <code className="font-mono">specs/videos/{selectedId}.json</code>, the same file the CLI and the agent use.
+        Edits save to <code className="font-mono">library/videos/{selectedId}.json</code>, which git ignores. Templates never change.
       </StudioColumnFooter>
     </>
   );
@@ -271,7 +270,7 @@ function SaveNotices({ save, canDiscard, onReload, onDiscard }: { save: SaveStat
   if (status === "draft") {
     return (
       <Notice tone="warning">
-        <span>Kept as a draft: {reason} {canDiscard && "The published file has not changed."}</span>
+        <span>Kept as a draft: {reason} {canDiscard && "The last saved version has not changed."}</span>
         {canDiscard && <Button size="xs" variant="outline" className="self-start" onClick={onDiscard}>Discard draft</Button>}
       </Notice>
     );

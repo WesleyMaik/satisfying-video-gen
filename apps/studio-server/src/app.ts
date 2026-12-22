@@ -145,7 +145,7 @@ export function createApp({ paths, store, queue, writeAudio, listen, engineStamp
       const { id, draft } = renderSchema.parse(await c.req.json());
       const video = store.video(id);
       if (video.error) throw new StudioError(video.error, 400);
-      if (video.draftReason) throw new StudioError(`Not published yet: ${video.draftReason}`, 409);
+      if (video.draftReason) throw new StudioError(`Not ready to render: ${video.draftReason}`, 409);
       return c.json(queue.enqueue(id, draft), 202);
     })
     .post("/api/renders/clear", (c) => {
