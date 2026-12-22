@@ -46,19 +46,17 @@ test("requests from other sites and rebound hosts are refused", async () => {
   assert.equal((await post("/api/videos", { spec: validSpec("x") }, { origin: `http://${HOST}` })).status, 201);
 });
 
-test("uploads need a safe name, a license and a source", async () => {
+test("uploads need only a file and a safe name", async () => {
   const send = (skin: string, fields: Record<string, string>) => call(`/api/skins/${skin}/images`, { method: "POST", body: form(fields) });
-  const complete = { name: "hero", license: "CC0", source: "me" };
-  assert.equal((await send("duel", { ...complete, name: "../../hero" })).status, 400);
-  assert.equal((await send("..%2F..", complete)).status, 400);
-  assert.equal((await send("duel", { ...complete, license: " " })).status, 400);
-  assert.equal((await send("duel", { name: "hero", license: "CC0" })).status, 400);
-  assert.equal((await send("duel", complete)).status, 201);
+  assert.equal((await send("duel", { name: "../../hero" })).status, 400);
+  assert.equal((await send("..%2F..", { name: "hero" })).status, 400);
+  assert.equal((await send("duel", {})).status, 400);
+  assert.equal((await send("duel", { name: "hero" })).status, 201);
   assert.ok(existsSync(join(workspace.paths.assets, "characters/duel/hero.svg")));
 });
 
 test("an upload over the limit is refused", async () => {
-  const data = form({ name: "big", license: "CC0", source: "me" });
+  const data = form({ name: "big" });
   data.set("file", new File([new Uint8Array(6 * 1024 * 1024)], "big.png"));
   assert.equal((await call("/api/skins/duel/images", { method: "POST", body: data })).status, 413);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { createWorkspace } from "./testing";
@@ -10,7 +10,7 @@ let workspace: ReturnType<typeof createWorkspace>;
 let assets: string;
 let temporary: string;
 const media = (args: string[]): Buffer => execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", ...args, "-"]);
-const upload = (fileName: string, bytes: Uint8Array | string, name = "test") => ({ name, fileName, bytes: Buffer.from(bytes), license: "CC0", source: "made | here\nby me" });
+const upload = (fileName: string, bytes: Uint8Array | string, name = "test") => ({ name, fileName, bytes: Buffer.from(bytes) });
 const svg = (body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 20">${body}</svg>`;
 
 before(() => {
@@ -65,12 +65,11 @@ test("a path that leaves the folder is refused even past name checks", async () 
   await assert.rejects(saveImage(assets, temporary, "duel", upload("a.svg", svg(""), "../../../x")), /leaves/);
 });
 
-test("an effect is stored with its source and license", async () => {
+test("an effect is stored once, under a name of its own", async () => {
   mkdirSync(join(assets, "sfx"), { recursive: true });
-  writeFileSync(join(assets, "sfx/README.md"), "# Sounds\n\n| File | Source | License |\n| --- | --- | --- |\n");
   const wav = media(["-i", "sine=440:d=0.3", "-f", "wav"]);
   assert.deepEqual(await saveSound(assets, temporary, upload("My Goal.WAV", wav, "goal")), { id: "goal", file: "goal.wav" });
-  assert.ok(readFileSync(join(assets, "sfx/README.md"), "utf8").endsWith("| --- | --- | --- |\n| `goal.wav` | made \\| here by me | CC0 |\n"));
+  assert.ok(existsSync(join(assets, "sfx/goal.wav")));
 
   const mp3 = media(["-i", "sine=440:d=0.3", "-f", "mp3"]);
   await assert.rejects(saveSound(assets, temporary, upload("x.mp3", mp3, "goal")), /already exists/);

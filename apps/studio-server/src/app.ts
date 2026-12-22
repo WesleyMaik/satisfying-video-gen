@@ -34,8 +34,7 @@ const saveSchema = z.object({
 });
 const createSchema = z.object({ spec: z.unknown(), skin: z.unknown().optional() });
 const renderSchema = z.object({ id: idSchema, draft: z.boolean().default(false) });
-const provenance = z.string().trim().min(1, "is required").max(300);
-const uploadSchema = z.object({ file: z.instanceof(File), name: idSchema, license: provenance, source: provenance });
+const uploadSchema = z.object({ file: z.instanceof(File), name: idSchema });
 
 async function readUpload(form: unknown): Promise<Upload> {
   const { file, ...rest } = uploadSchema.parse(form);

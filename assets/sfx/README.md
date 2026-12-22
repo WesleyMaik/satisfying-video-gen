@@ -6,7 +6,4 @@ built-in sound replaces it.
 
 `assets/sfx/goal.mp3` becomes `"memes": { "victory": "goal" }`.
 
-Only add sounds you may publish, and record where each came from:
-
-| File | Source | License |
-| --- | --- | --- |
+Only add sounds you may publish.

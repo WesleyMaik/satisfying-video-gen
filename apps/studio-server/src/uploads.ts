@@ -1,7 +1,7 @@
 import { SOUND_IDS } from "@sve/audio";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, parse } from "node:path";
 import { SaxesParser } from "saxes";
 import { StudioError } from "./errors";
@@ -21,8 +21,6 @@ export interface Upload {
   /** Only its extension is used; the sent name never becomes a path. */
   fileName: string;
   bytes: Uint8Array;
-  license: string;
-  source: string;
 }
 
 const refuse = (message: string): never => {
@@ -127,7 +125,7 @@ export async function saveImage(assets: string, temporary: string, skinId: strin
   if (existsSync(target)) throw new StudioError(`assets/${src} already exists. Choose another name.`, 409);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, bytes, { flag: "wx" });
-  return { sprite: { kind: "image", src, license: upload.license, source: upload.source }, ...size };
+  return { sprite: { kind: "image", src }, ...size };
 }
 
 function decodeUtf8(bytes: Buffer): string {
@@ -140,9 +138,7 @@ function decodeUtf8(bytes: Buffer): string {
 
 const DEMUXERS: Record<string, string> = { ".wav": "wav", ".mp3": "mp3", ".ogg": "ogg", ".flac": "flac", ".m4a": "mov" };
 
-const tableCell = (value: string): string => value.replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
-
-/** Checks a sound, stores it in `assets/sfx` and records where it came from. */
+/** Checks a sound and stores it in `assets/sfx`. */
 export async function saveSound(assets: string, temporary: string, upload: Upload): Promise<SoundFile> {
   const folder = join(assets, "sfx");
   const extension = extname(upload.fileName).toLowerCase();
@@ -164,8 +160,5 @@ export async function saveSound(assets: string, temporary: string, upload: Uploa
   if (seconds > SOUND_LIMIT_SEC) refuse(`Effects last up to ${SOUND_LIMIT_SEC}s. Music comes from the built-in beds.`);
   const file = `${name}${extension}`;
   writeFileSync(resolveInside(folder, file), upload.bytes, { flag: "wx" });
-  const readme = join(folder, "README.md");
-  const text = existsSync(readme) ? readFileSync(readme, "utf8") : "# Your own sounds\n\n| File | Source | License |\n| --- | --- | --- |\n";
-  writeFileSync(readme, `${text.trimEnd()}\n| \`${file}\` | ${tableCell(upload.source)} | ${tableCell(upload.license)} |\n`);
   return { id: name, file };
 }

@@ -43,7 +43,7 @@ function check(spec: unknown, skin: unknown): CheckOutcome {
   const ended = Number.isFinite(report.score);
   const inRange = report.videoSec >= 30 && report.videoSec <= 60;
   const reason = !ended
-    ? "This seed never reaches an ending. Try Find seeds."
+    ? "This run never reaches an ending. Use “Find a better run” in the Video section."
     : inRange
       ? null
       : `The video lasts ${report.videoSec.toFixed(1)}s; published videos last 30 to 60s.`;
