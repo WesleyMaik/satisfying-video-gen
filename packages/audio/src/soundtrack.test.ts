@@ -29,6 +29,20 @@ test("the soundtrack is reproducible", () => {
   assert.deepEqual(render("arcade").left, render("arcade").left);
 });
 
+test("each ladder step speaks with its own voice, and an empty one keeps the merge sound", () => {
+  const merge = (actor: number, voices: (string | null)[], sound = "chime") =>
+    renderSoundtrack({
+      events: [{ timeSec: 0.5, type: "merge", actor, intensity: 1 }],
+      cues: [],
+      durationSec: 2,
+      identity: audioSchema.parse({ music: "none", sounds: { merge: sound }, voices }),
+    }).left;
+  const voices = [null, null, "airhorn"];
+  assert.deepEqual(merge(2, voices), merge(2, [], "airhorn"));
+  assert.deepEqual(merge(1, voices), merge(1, []));
+  assert.notDeepEqual(merge(2, voices), merge(2, []));
+});
+
 test("every built-in sound is finite and audible", () => {
   const bank = new SoundBank();
   for (const id of SOUND_IDS) {

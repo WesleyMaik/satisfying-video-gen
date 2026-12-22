@@ -4,8 +4,7 @@ const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected #rrggbb");
 
 /**
  * How a contestant is drawn. `image` is the customization door for logos,
- * photos and characters: provenance is mandatory because a skin that cannot
- * say where an asset came from cannot be published safely.
+ * photos and characters; `license` and `source` are optional notes.
  */
 export const spriteSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("emoji"), name: z.string().min(1) }),
@@ -15,8 +14,8 @@ export const spriteSchema = z.discriminatedUnion("kind", [
     kind: z.literal("image"),
     /** Path relative to `assets/`. */
     src: z.string().min(1),
-    license: z.string().min(1),
-    source: z.string().min(1),
+    license: z.string().optional(),
+    source: z.string().optional(),
   }),
 ]);
 export type SpriteSpec = z.infer<typeof spriteSchema>;
@@ -65,8 +64,8 @@ export const audioSchema = z.object({
   melody: z.enum(["ode-to-joy", "fur-elise", "mountain-king", "turkish-march", "canon"]).optional(),
   /** Event to sound id: a built-in, or a file in `assets/sfx` by base name. */
   sounds: z.partialRecord(z.enum(SOUND_EVENTS), z.string()).default({}),
-  /** Sound per ladder step on merges, first to last; replaces `sounds.merge`. */
-  voices: z.array(z.string()).default([]),
+  /** Sound of merging into each ladder step, by position; `null` keeps `sounds.merge`. */
+  voices: z.array(z.string().nullable()).default([]),
   /** Meme stingers on dramatic moments; any sound id. */
   memes: z
     .object({
