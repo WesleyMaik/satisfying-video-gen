@@ -1,5 +1,5 @@
 import { decisiveBeat, follow, glimpse } from "../beats";
-import { defineFormat } from "../contract";
+import { defineFormat, everyFaction } from "../contract";
 import { drawMazeHud, drawMazeWorld, MAZE_ASSETS } from "./scene";
 import { WATER_FRAMES } from "./water";
 import { BOARD, mazeParamsSchema, simulateMaze, TILE, type MazeParams, type MazeResult } from "./simulate";
@@ -24,6 +24,7 @@ export const maze = defineFormat<MazeParams, MazeResult>({
   stage: { x: BOARD.x, y: BOARD.y, width: 20 * TILE, height: 26 * TILE },
   clip: true,
   simulate: simulateMaze,
+  contenders: everyFaction,
 
   score(result) {
     if (result.winner === null) return -Infinity;

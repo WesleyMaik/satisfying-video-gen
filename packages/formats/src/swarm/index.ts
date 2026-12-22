@@ -1,4 +1,4 @@
-import { defineFormat } from "../contract";
+import { defineFormat, everyFaction } from "../contract";
 import { drawSwarmHud, drawSwarmWorld } from "./scene";
 import { simulateSwarm, SWARM_STAGE, swarmParamsSchema, type SwarmParams, type SwarmResult } from "./simulate";
 
@@ -19,6 +19,7 @@ export const swarm = defineFormat<SwarmParams, SwarmResult>({
   stage: SWARM_STAGE,
   clip: true,
   simulate: simulateSwarm,
+  contenders: everyFaction,
 
   score(result) {
     if (result.winner === null) return -Infinity;

@@ -85,8 +85,13 @@ export interface FormatDefinition<TParams extends object, TResult extends Simula
   drawHud(scene: Scene<TResult>): void;
   /** Extra sprite paths to preload, relative to `assets/`. */
   assets?(params: TParams): string[];
+  /** Who can win, by `winner` index. Absent when the rules leave no choice, so nobody searches for it. */
+  contenders?(params: TParams, skin: Skin): string[];
   describe(result: TResult, skin: Skin): VideoMetadata;
 }
+
+/** `contenders` of a format where every faction may win. */
+export const everyFaction = (_params: unknown, skin: Skin): string[] => skin.factions.map(({ label }) => label);
 
 /** Identity helper that infers the generics of a definition. */
 export function defineFormat<TParams extends object, TResult extends SimulationResult>(

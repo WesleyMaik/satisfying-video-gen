@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { mine } from "./mine";
+import { findContender, mine } from "./mine";
 import { openSpec, renderVideo } from "./produce";
 import { reportDelivery } from "./qa";
 import { createRenderer, type Renderer } from "./renderer";
@@ -15,8 +15,9 @@ const USAGE = `Usage: npm run cli -- <command>
 
   formats                                   list formats and faction limits
   skins                                     list skins
-  mine   --format id --skin id [--count n] [--params json]
-                                            rank seeds by drama
+  mine   <spec> | --format id --skin id [--count n] [--params json] [--winner name]
+                                            rank seeds by drama, or only the ones
+                                            that a contender wins
   sheet  <spec...> [--frames 24] [--from s] [--to s]
                                             contact sheet without rendering video
   audio  <spec>                             soundtrack only, as WAV
@@ -32,6 +33,7 @@ const { values, positionals } = parseArgs({
     format: { type: "string" },
     skin: { type: "string" },
     seed: { type: "string" },
+    winner: { type: "string" },
     params: { type: "string", default: "{}" },
     count: { type: "string", default: "60" },
     frames: { type: "string", default: "24" },
@@ -58,7 +60,8 @@ function specFromArgs(): VideoSpec {
 }
 
 function mineSpec(spec: VideoSpec, count: number): SeedReport[] {
-  return mine(spec, dressSkin(loadSkin(spec.skin), spec), count);
+  const skin = dressSkin(loadSkin(spec.skin), spec);
+  return mine(spec, skin, count, values.winner === undefined ? undefined : findContender(spec, skin, values.winner));
 }
 
 function renderAudio(spec: VideoSpec): string {

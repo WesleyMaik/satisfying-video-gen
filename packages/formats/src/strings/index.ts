@@ -1,5 +1,5 @@
 import { decisiveBeat, follow, glimpse } from "../beats";
-import { defineFormat } from "../contract";
+import { defineFormat, everyFaction } from "../contract";
 import { drawStringsHud, drawStringsWorld } from "./scene";
 import { ARENA, simulateStrings, stringsParamsSchema, type StringsParams, type StringsResult } from "./simulate";
 
@@ -22,6 +22,7 @@ export const strings = defineFormat<StringsParams, StringsResult>({
   paramsSchema: stringsParamsSchema,
   stage: { x: ARENA.x - ARENA.radius, y: ARENA.y - ARENA.radius, width: ARENA.radius * 2, height: ARENA.radius * 2 },
   simulate: simulateStrings,
+  contenders: everyFaction,
 
   score(result) {
     if (result.winner === null) return -Infinity;

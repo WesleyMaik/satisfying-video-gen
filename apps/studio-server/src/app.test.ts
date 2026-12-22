@@ -15,7 +15,7 @@ let audioRuns = 0;
 before(() => {
   workspace = createWorkspace();
   const { paths } = workspace;
-  const store = new StudioStore(paths, async (items) => items.map(() => ({ reason: null, report: { seed: "s", score: 1, videoSec: 40, stats: {} } })));
+  const store = new StudioStore(paths, async (items) => items.map(() => ({ reason: null, report: { seed: "s", score: 1, videoSec: 40, winner: null, stats: {} } })));
   const queue = new RenderQueue({
     file: join(paths.out, "queue.json"),
     createRunner: () => ({ render: async () => ({ run: "2026-01-05_09-07", problems: [], rightsReview: false }), cancel: () => undefined, dispose: () => undefined }),

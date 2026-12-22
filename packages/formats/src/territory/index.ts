@@ -1,5 +1,5 @@
 import { decisiveBeat, follow, glimpse } from "../beats";
-import { defineFormat } from "../contract";
+import { defineFormat, everyFaction } from "../contract";
 import { drawTerritoryHud, drawTerritoryWorld } from "./scene";
 import { BOARD, simulateTerritory, territoryParamsSchema, type TerritoryParams, type TerritoryResult } from "./simulate";
 
@@ -32,6 +32,7 @@ export const territory = defineFormat<TerritoryParams, TerritoryResult>({
   clock: { style: "both", y: 234 },
   clip: true,
   simulate: simulateTerritory,
+  contenders: everyFaction,
 
   score(result) {
     const comeback = Math.max(0, 0.5 - Number(result.stats.winnerLowestShare));

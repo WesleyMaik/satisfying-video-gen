@@ -29,6 +29,8 @@ export interface SeedReport {
   seed: string;
   score: number;
   videoSec: number;
+  /** Index into `contenders`; null when nobody won. */
+  winner: number | null;
   stats: SimulationResult["stats"];
 }
 
@@ -44,6 +46,8 @@ export interface FormatHandle {
   paramsSchema: z.ZodType;
   /** Clock shown when a spec does not choose one. */
   defaultClock: ClockStyle;
+  /** Names that a seed can be searched for as winner; empty when the rules leave no choice. */
+  contenders(run: Pick<RunOptions, "params">, skin: Skin): string[];
   evaluate(run: RunOptions, skin: Skin): SeedReport;
   open(run: RunOptions, skin: Skin): Session;
 }
@@ -86,9 +90,10 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
     uses: format.uses,
     paramsSchema: format.paramsSchema,
     defaultClock,
+    contenders: ({ params }, skin) => format.contenders?.(format.paramsSchema.parse(params), skin) ?? [],
     evaluate(run, skin) {
       const { result, timeline } = prepare(run, skin);
-      return { seed: run.seed, score: format.score(result), videoSec: timeline.durationSec, stats: result.stats };
+      return { seed: run.seed, score: format.score(result), videoSec: timeline.durationSec, winner: result.winner, stats: result.stats };
     },
     open(run, skin) {
       const { parsed, result, events, clockStyle, direction, timeline } = prepare(run, skin, simulateOnce);

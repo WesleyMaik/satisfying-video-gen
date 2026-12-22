@@ -14,7 +14,7 @@ let store: StudioStore;
 const check: Check = async (items) =>
   items.map(({ spec }) => {
     const { seed } = spec as { seed: string };
-    return { reason: endless.has(seed) ? "no ending" : null, report: { seed, score: 1, videoSec: 40, stats: {} } };
+    return { reason: endless.has(seed) ? "no ending" : null, report: { seed, score: 1, videoSec: 40, winner: null, stats: {} } };
   });
 const specFile = (id: string): string => join(workspace.paths.specs, `${id}.json`);
 const skinFile = (id: string): string => join(workspace.paths.skins, `${id}.json`);

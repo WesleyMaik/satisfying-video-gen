@@ -20,6 +20,7 @@ export const mathrace = defineFormat<MathraceParams, MathraceResult>({
   stage: { x: 40, y: LANES.top, width: 1000, height: LANES.bottom - LANES.top },
   clock: { y: 46 },
   simulate: simulateMathrace,
+  contenders: ({ lanes }) => lanes.map(({ label }) => label),
 
   score(result) {
     if (result.winner === null) return -Infinity;
