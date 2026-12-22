@@ -18,8 +18,15 @@ function lowPoint(result: TerritoryResult, owner: number): number {
 export const territory = defineFormat<TerritoryParams, TerritoryResult>({
   id: "territory",
   name: "Territory battle",
+  summary: "Two balls paint the board and fight for the largest share.",
   references: ["Dg-GCP7TaLi"],
   factions: { min: 2, max: 2 },
+  uses: {
+    cast: { one: "side", many: "sides", fields: ["label", "color", "sprite", "eyes"] },
+    theme: ["background", "accent", "text", "font", "backdrop"],
+    copy: ["title", "winner", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: territoryParamsSchema,
   stage: { x: BOARD.x, y: BOARD.y, width: BOARD.columns * BOARD.cell, height: BOARD.rows * BOARD.cell },
   clock: { style: "both", y: 234 },

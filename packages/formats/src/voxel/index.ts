@@ -6,8 +6,13 @@ import { simulateVoxel, voxelParamsSchema, type VoxelParams, type VoxelResult } 
 export const voxel = defineFormat<VoxelParams, VoxelResult>({
   id: "voxel",
   name: "Voxel roll-up",
+  summary: "Loose cubes roll together and become an animal.",
   references: ["Dg5fmwRBf-L"],
   factions: { min: 1, max: 1 },
+  uses: {
+    theme: ["accent", "text", "font"],
+    copy: ["title", "subtitle", "handle"],
+  },
   paramsSchema: voxelParamsSchema,
   stage: { x: 0, y: 0, width: 1080, height: 1920 },
   simulate: simulateVoxel,

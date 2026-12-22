@@ -4,10 +4,9 @@ import { z } from "zod";
 import type { SimulationResult } from "../contract";
 
 export const groveParamsSchema = z.object({
-  /** Hits needed to cover the island. */
-  trees: z.number().int().min(20).max(90).default(62),
-  pods: z.number().int().min(2).max(10).default(5),
-  maxSec: z.number().positive().default(70),
+  trees: z.number().int().min(20).max(90).default(62).meta({ title: "Plants to cover the island" }),
+  pods: z.number().int().min(2).max(10).default(5).meta({ title: "Seed pods" }),
+  maxSec: z.number().positive().default(70).meta({ title: "Time limit (seconds)" }),
 });
 export type GroveParams = z.infer<typeof groveParamsSchema>;
 

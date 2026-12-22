@@ -7,8 +7,15 @@ import { LANES, mathraceParamsSchema, platformY, simulateMathrace, type Mathrace
 export const mathrace = defineFormat<MathraceParams, MathraceResult>({
   id: "mathrace",
   name: "Math race",
+  summary: "Formulas race down a tower, breaking platforms.",
   references: ["DgvnCqYNJ9O", "DhEY7RytTKM", "DghYwQJMUKq"],
   factions: { min: 2, max: 8 },
+  uses: {
+    cast: { one: "lane color", many: "lane colors", fields: ["color"] },
+    theme: ["background", "accent", "text", "font", "backdrop"],
+    copy: ["title", "winner", "winnerSub", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: mathraceParamsSchema,
   stage: { x: 40, y: LANES.top, width: 1000, height: LANES.bottom - LANES.top },
   clock: { y: 46 },

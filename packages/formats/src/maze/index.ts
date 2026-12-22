@@ -11,8 +11,15 @@ const eliminations = (result: MazeResult) =>
 export const maze = defineFormat<MazeParams, MazeResult>({
   id: "maze",
   name: "Flooded maze",
+  summary: "Racers escape a maze while the water rises.",
   references: ["DgSlQLgzoZ8"],
   factions: { min: 4, max: 9 },
+  uses: {
+    cast: { one: "racer", many: "racers", fields: ["label", "color", "sprite"] },
+    theme: ["background", "arena", "accent", "text", "font", "backdrop"],
+    copy: ["title", "winner", "winnerSub", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: mazeParamsSchema,
   stage: { x: BOARD.x, y: BOARD.y, width: 20 * TILE, height: 26 * TILE },
   clip: true,

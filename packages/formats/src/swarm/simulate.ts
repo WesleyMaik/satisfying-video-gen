@@ -4,18 +4,13 @@ import { z } from "zod";
 import type { SimulationResult } from "../contract";
 
 export const swarmParamsSchema = z.object({
-  agentsPerFaction: z.number().int().min(10).max(120).default(60),
-  /** Cruise speed in pixels per second. */
-  speed: z.number().positive().default(310),
-  /** Seconds a freshly converted agent needs before it can convert others. */
-  chainDelaySec: z.number().min(0).default(0.2),
-  /** Seconds a freshly converted agent cannot be converted again. */
-  immunitySec: z.number().min(0).default(0.6),
-  /** Pull toward prey; lower values keep factions alive for longer. */
-  aggression: z.number().positive().default(0.9),
-  /** Push away from hunters. */
-  fear: z.number().min(0).default(1.35),
-  maxSec: z.number().positive().default(75),
+  agentsPerFaction: z.number().int().min(10).max(120).default(60).meta({ title: "Members per team" }),
+  speed: z.number().positive().default(310).meta({ title: "Speed" }),
+  chainDelaySec: z.number().min(0).default(0.2).meta({ title: "Conversion delay (seconds)", description: "A new convert waits this long before it can convert others." }),
+  immunitySec: z.number().min(0).default(0.6).meta({ title: "Protection (seconds)", description: "A new convert cannot be converted again for this long." }),
+  aggression: z.number().positive().default(0.9).meta({ title: "Chase", description: "Pull toward prey. Lower values keep teams alive for longer." }),
+  fear: z.number().min(0).default(1.35).meta({ title: "Escape", description: "Push away from hunters." }),
+  maxSec: z.number().positive().default(75).meta({ title: "Time limit (seconds)" }),
 });
 export type SwarmParams = z.infer<typeof swarmParamsSchema>;
 

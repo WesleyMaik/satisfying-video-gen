@@ -9,8 +9,15 @@ const center = fixed(RING.x, RING.y);
 export const springs = defineFormat<SpringsParams, SpringsResult>({
   id: "springs",
   name: "Spring ring",
+  summary: "Balls swing between springs and draw hypnotic figures.",
   references: ["DfHX-emo5Dy"],
   factions: { min: 1, max: 1 },
+  uses: {
+    cast: { one: "ball", many: "balls", fields: ["color", "sprite", "eyes"] },
+    theme: ["background", "accent", "text", "font", "backdrop"],
+    copy: ["title", "subtitle", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: springsParamsSchema,
   stage: { x: 0, y: 435, width: 1080, height: 1000 },
   simulate: simulateSprings,

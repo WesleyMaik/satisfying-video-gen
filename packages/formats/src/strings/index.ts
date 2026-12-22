@@ -10,8 +10,15 @@ const byElimination = (result: StringsResult) =>
 export const strings = defineFormat<StringsParams, StringsResult>({
   id: "strings",
   name: "String battle royale",
+  summary: "Balls in a ring cut each other's strings until one is left.",
   references: ["DgsJtVnOcWG"],
   factions: { min: 3, max: 10 },
+  uses: {
+    cast: { one: "fighter", many: "fighters", fields: ["label", "color", "sprite", "eyes"] },
+    theme: ["background", "arena", "accent", "text", "font", "backdrop"],
+    copy: ["title", "subtitle", "winner", "winnerSub", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: stringsParamsSchema,
   stage: { x: ARENA.x - ARENA.radius, y: ARENA.y - ARENA.radius, width: ARENA.radius * 2, height: ARENA.radius * 2 },
   simulate: simulateStrings,

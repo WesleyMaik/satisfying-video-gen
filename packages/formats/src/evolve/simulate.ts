@@ -6,11 +6,10 @@ import { FLASK } from "../flask";
 import { simulatePile, type PilePiece } from "../pile";
 
 export const evolveParamsSchema = z.object({
-  /** Seconds between two drops. */
-  dropEverySec: z.number().positive().default(0.6),
-  gravity: z.number().positive().default(1500),
-  bounce: z.number().min(0).max(0.9).default(0.3),
-  maxSec: z.number().positive().default(62),
+  dropEverySec: z.number().positive().default(0.6).meta({ title: "Seconds between drops" }),
+  gravity: z.number().positive().default(1500).meta({ title: "Gravity", description: "Higher values make characters fall faster." }),
+  bounce: z.number().min(0).max(0.9).default(0.3).meta({ title: "Bounciness" }),
+  maxSec: z.number().positive().default(62).meta({ title: "Time limit (seconds)" }),
 });
 export type EvolveParams = z.infer<typeof evolveParamsSchema>;
 

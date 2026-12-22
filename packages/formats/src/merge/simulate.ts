@@ -6,12 +6,9 @@ import { FLASK } from "../flask";
 import { PILE_RECORD_SEC, simulatePile, type PilePiece } from "../pile";
 
 export const mergeParamsSchema = z.object({
-  /** Falling speed of the queue, in pixels per second. */
-  dropSpeed: z.number().positive().default(760),
-  /** Distance between queued balls. */
-  spacing: z.number().min(76).default(98),
-  /** 0 stacks a perfect column; above it, balls drift sideways and pile up in the flask. */
-  drift: z.number().min(0).max(1).default(0),
+  dropSpeed: z.number().positive().default(760).meta({ title: "Falling speed" }),
+  spacing: z.number().min(76).default(98).meta({ title: "Distance between balls" }),
+  drift: z.number().min(0).max(1).default(0).meta({ title: "Sideways drift", description: "0 stacks a perfect column; above it, balls pile up in the flask." }),
 });
 export type MergeParams = z.infer<typeof mergeParamsSchema>;
 

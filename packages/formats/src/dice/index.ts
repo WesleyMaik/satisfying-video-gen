@@ -6,14 +6,11 @@ import { defineFormat, type Scene, type SimulationResult } from "../contract";
 import { drawHandle, drawTitle } from "../overlays";
 
 const paramsSchema = z.object({
-  /** Board size; fewer dice make the puzzle easier. */
-  columns: z.number().int().min(3).max(8).default(6),
-  rows: z.number().int().min(3).max(10).default(6),
-  /** Seconds between rolls. */
-  rollSec: z.number().positive().default(0.95),
-  rolls: z.number().int().min(18).max(70).default(38),
-  /** Shows the answer at the end; the reference withholds it to earn comments. */
-  reveal: z.boolean().default(false),
+  columns: z.number().int().min(3).max(8).default(6).meta({ title: "Columns", description: "Fewer dice make the puzzle easier." }),
+  rows: z.number().int().min(3).max(10).default(6).meta({ title: "Rows" }),
+  rollSec: z.number().positive().default(0.95).meta({ title: "Seconds between rolls" }),
+  rolls: z.number().int().min(18).max(70).default(38).meta({ title: "Number of rolls" }),
+  reveal: z.boolean().default(false).meta({ title: "Show the answer at the end", description: "Hiding it earns comments, like the reference." }),
 });
 type DiceParams = z.infer<typeof paramsSchema>;
 
@@ -196,8 +193,13 @@ function drawHud({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
 export const dice = defineFormat<DiceParams, DiceResult>({
   id: "dice",
   name: "Counting-down die",
+  summary: "One die counts down among many. Can viewers find it?",
   references: ["DgdD_CXBCUj"],
   factions: { min: 1, max: 1 },
+  uses: {
+    theme: ["background", "arena", "accent", "text", "font", "backdrop"],
+    copy: ["title", "subtitle", "handle"],
+  },
   paramsSchema,
   stage: { x: 0, y: 560, width: 1080, height: 1160 },
   simulate: simulateDice,

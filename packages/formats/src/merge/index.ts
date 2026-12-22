@@ -8,8 +8,16 @@ import { mergeParamsSchema, simulateMerge, type MergeParams, type MergeResult } 
 export const merge = defineFormat<MergeParams, MergeResult>({
   id: "merge",
   name: "Merge ladder",
+  summary: "Equal balls merge into the next one, up to the last.",
   references: ["DhAy2p3tN9E"],
   factions: { min: 6, max: 9 },
+  uses: {
+    cast: { one: "ball", many: "balls", fields: ["label", "color", "sprite", "eyes"] },
+    theme: ["background", "accent", "text", "font", "backdrop"],
+    copy: ["title", "winner", "winnerSub", "handle"],
+    coldOpen: true,
+    voices: true,
+  },
   paramsSchema: mergeParamsSchema,
   stage: { x: 0, y: 300, width: 1080, height: 1320 },
   simulate: simulateMerge,

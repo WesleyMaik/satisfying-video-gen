@@ -8,8 +8,15 @@ import { evolveParamsSchema, HOLD_SEC, simulateEvolve, type EvolveParams, type E
 export const evolve = defineFormat<EvolveParams, EvolveResult>({
   id: "evolve",
   name: "Character evolution",
+  summary: "Characters fall into a flask; two equal ones evolve.",
   references: ["DhN-agwnYUb"],
   factions: { min: 5, max: 7 },
+  uses: {
+    cast: { one: "evolution", many: "evolutions", fields: ["label", "color", "sprite", "eyes"] },
+    theme: ["background", "arena", "accent", "font", "backdrop"],
+    copy: ["title", "subtitle", "winner", "handle"],
+    voices: true,
+  },
   paramsSchema: evolveParamsSchema,
   stage: { x: 0, y: 300, width: 1080, height: 1320 },
   simulate: simulateEvolve,

@@ -3,16 +3,15 @@ import { Recording } from "@sve/sim";
 import type { Skin } from "@sve/skins";
 import { z } from "zod";
 import type { SimulationResult } from "../contract";
+import { choice } from "../fields";
 import { loadCourse, type Course } from "./map";
 
 export const mazeParamsSchema = z.object({
-  course: z.enum(["rooms", "switchback"]).default("rooms"),
-  speed: z.number().positive().default(330),
-  /** Seconds the water needs to reach the knife room. */
-  floodSec: z.number().positive().default(33),
-  maxSec: z.number().positive().default(62),
-  /** `textured` animates the water sheet in `assets/objects`; `flat` is one color. */
-  waterLook: z.enum(["textured", "flat"]).default("textured"),
+  course: choice([{ value: "rooms", label: "Rooms" }, { value: "switchback", label: "Zigzag" }]).default("rooms").meta({ title: "Course" }),
+  speed: z.number().positive().default(330).meta({ title: "Racer speed" }),
+  floodSec: z.number().positive().default(33).meta({ title: "Seconds until the flood", description: "Time the water needs to reach the knife room." }),
+  maxSec: z.number().positive().default(62).meta({ title: "Time limit (seconds)" }),
+  waterLook: choice([{ value: "textured", label: "Animated waves" }, { value: "flat", label: "Flat color" }]).default("textured").meta({ title: "Water style" }),
 });
 export type MazeParams = z.infer<typeof mazeParamsSchema>;
 

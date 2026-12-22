@@ -2,16 +2,14 @@ import { createRng, type SimEvent } from "@sve/core";
 import { z } from "zod";
 import type { Skin } from "@sve/skins";
 import type { SimulationResult } from "../contract";
+import { choice } from "../fields";
 
 const laneSchema = z.object({
-  /** Shown above the lane. */
-  label: z.string().min(1),
-  multiply: z.number().positive().default(1),
-  add: z.number().min(0).default(0),
-  /** Balls before the first platform; the formula applies from the second when set. */
-  start: z.number().int().positive().optional(),
-  /** What the formula grows: how many balls there are, or how hard one ball hits. */
-  grows: z.enum(["balls", "power"]).default("balls"),
+  label: z.string().min(1).meta({ title: "Text above the lane" }),
+  multiply: z.number().positive().default(1).meta({ title: "Multiply by" }),
+  add: z.number().min(0).default(0).meta({ title: "Then add" }),
+  start: z.number().int().positive().optional().meta({ title: "Starting balls", description: "When set, the formula applies from the second platform." }),
+  grows: choice([{ value: "balls", label: "Number of balls" }, { value: "power", label: "Strength of one ball" }]).default("balls").meta({ title: "What grows" }),
 });
 
 export const mathraceParamsSchema = z.object({
@@ -20,13 +18,11 @@ export const mathraceParamsSchema = z.object({
     { label: "4x+3", multiply: 4, add: 3, grows: "balls" },
     { label: "×5", multiply: 5, add: 0, grows: "balls" },
     { label: "+5000", multiply: 1, add: 5000, grows: "power" },
-  ]),
-  platforms: z.array(z.number().positive()).min(3).max(10).default([65, 700, 2800, 5000, 10_000, 20_000, 25_000, 28_000, 7_000_000]),
-  /** Bounces per second of a single ball. */
-  hitsPerSec: z.number().positive().default(2.1),
-  /** Peak height of an average bounce, in pixels. */
-  jump: z.number().min(20).max(330).default(230),
-  maxSec: z.number().positive().default(70),
+  ]).meta({ title: "Lanes" }),
+  platforms: z.array(z.number().positive()).min(3).max(10).default([65, 700, 2800, 5000, 10_000, 20_000, 25_000, 28_000, 7_000_000]).meta({ title: "Platforms", description: "Hits each platform takes to break, top to bottom." }),
+  hitsPerSec: z.number().positive().default(2.1).meta({ title: "Bounces per second" }),
+  jump: z.number().min(20).max(330).default(230).meta({ title: "Jump height" }),
+  maxSec: z.number().positive().default(70).meta({ title: "Time limit (seconds)" }),
 });
 export type MathraceParams = z.infer<typeof mathraceParamsSchema>;
 
@@ -76,7 +72,7 @@ export function platformHealth(stint: Stint, lane: number, health: number, hitsP
 /** Formulas race to break every platform; each break applies the formula again. */
 export function simulateMathrace(params: MathraceParams, seed: string, skin: Skin): MathraceResult {
   if (skin.factions.length < params.lanes.length) {
-    throw new Error(`mathrace needs ${params.lanes.length} factions for its lanes; skin "${skin.id}" has ${skin.factions.length}`);
+    throw new Error(`${params.lanes.length} lanes need as many lane colors; "${skin.id}" has ${skin.factions.length}`);
   }
   const rng = createRng(seed);
   const events: SimEvent[] = [];

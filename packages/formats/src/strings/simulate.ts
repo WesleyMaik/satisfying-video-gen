@@ -5,11 +5,10 @@ import { z } from "zod";
 import type { SimulationResult } from "../contract";
 
 export const stringsParamsSchema = z.object({
-  stringsPerBounce: z.number().int().min(1).max(20).default(11),
-  speed: z.number().positive().default(520),
-  /** Bounces stop granting strings after this, so the match must end. */
-  suddenDeathSec: z.number().positive().default(26),
-  maxSec: z.number().positive().default(60),
+  stringsPerBounce: z.number().int().min(1).max(20).default(11).meta({ title: "Strings per bounce" }),
+  speed: z.number().positive().default(520).meta({ title: "Ball speed" }),
+  suddenDeathSec: z.number().positive().default(26).meta({ title: "Sudden death (seconds)", description: "After this, bounces give no more strings, so the match must end." }),
+  maxSec: z.number().positive().default(60).meta({ title: "Time limit (seconds)" }),
 });
 export type StringsParams = z.infer<typeof stringsParamsSchema>;
 

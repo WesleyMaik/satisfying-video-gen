@@ -1,7 +1,7 @@
 import type { SimEvent } from "@sve/core";
 import type { CameraState, Direction, Phase, Stage } from "@sve/director";
 import type { Ctx, SpriteBank } from "@sve/render";
-import type { Skin } from "@sve/skins";
+import type { Faction, Skin, SkinCopy, Theme } from "@sve/skins";
 import type { z } from "zod";
 import type { ClockStyle } from "./clock";
 
@@ -39,16 +39,34 @@ export interface VideoMetadata {
 }
 
 /**
+ * The parts of a skin and spec that change a format's video. Editors offer
+ * only these, so nobody tunes a character that never reaches the screen.
+ */
+export interface FormatUses {
+  /** What the skin's factions are in this format; absent when it brings its own characters. */
+  cast?: { one: string; many: string; fields: ReadonlyArray<Exclude<keyof Faction, "id">> };
+  theme: ReadonlyArray<keyof Theme>;
+  copy: ReadonlyArray<keyof SkinCopy>;
+  /** Merges speak with one sound per ladder step, from `audio.voices`. */
+  voices?: boolean;
+  /** `direct` returns a cold open, so the spec can turn it off. */
+  coldOpen?: boolean;
+}
+
+/**
  * One video format: rules, drama score, direction and drawing. Adding a
  * format means implementing this and registering it; nothing else changes.
  */
 export interface FormatDefinition<TParams extends object, TResult extends SimulationResult> {
   id: string;
   name: string;
+  /** One line that tells the format apart from the others. */
+  summary: string;
   /** Reel ids in `docs/references.md` this format replicates. */
   references: readonly string[];
   /** How many skin factions the rules support. */
   factions: { min: number; max: number };
+  uses: FormatUses;
   paramsSchema: z.ZodType<TParams>;
   /** Region the camera frames. */
   stage: Stage;

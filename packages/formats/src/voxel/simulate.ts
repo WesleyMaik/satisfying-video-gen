@@ -2,20 +2,17 @@ import { clamp, createRng, deterministicSinCos, easeInOutCubic, progress, vector
 import { Recording } from "@sve/sim";
 import { z } from "zod";
 import type { SimulationResult } from "../contract";
-import { buildCreature, CREATURE_IDS, type Voxel } from "./creatures";
+import { choice } from "../fields";
+import { buildCreature, CREATURE_IDS, CREATURES, type Voxel } from "./creatures";
 import { blend, multiply, rotate, type Quaternion } from "./quaternion";
 import { heightOver, pickHeading, planTurn, routeHome } from "./tumble";
 
 export const voxelParamsSchema = z.object({
-  /** Chosen by the seed when omitted. */
-  creature: z.enum(CREATURE_IDS).optional(),
-  buildSec: z.number().min(12).max(50).default(27),
-  /** Rolling speed in voxels per second. */
-  speed: z.number().positive().default(15),
-  /** Tumbles in quarter turns along the floor grid; off, it rolls in any direction. */
-  gridLocked: z.boolean().default(true),
-  /** 0 is solid cubes, 1 is wobbling gelatin. */
-  jelly: z.number().min(0).max(1).default(0),
+  creature: choice(CREATURES).optional().meta({ title: "Animal", description: "Automatic picks one for each run." }),
+  buildSec: z.number().min(12).max(50).default(27).meta({ title: "Seconds to complete the animal" }),
+  speed: z.number().positive().default(15).meta({ title: "Rolling speed" }),
+  gridLocked: z.boolean().default(true).meta({ title: "Roll in straight steps", description: "Off, it rolls in any direction." }),
+  jelly: z.number().min(0).max(1).default(0).meta({ title: "Jelly", description: "0 is solid cubes, 1 is wobbling gelatin." }),
 });
 export type VoxelParams = z.infer<typeof voxelParamsSchema>;
 

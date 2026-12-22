@@ -4,12 +4,10 @@ import { z } from "zod";
 import type { SimulationResult } from "../contract";
 
 export const territoryParamsSchema = z.object({
-  speed: z.number().positive().default(780),
-  /** Share of the board that wins outright. */
-  threshold: z.number().min(0.55).max(0.98).default(0.85),
-  /** Seconds between power-up drops. */
-  powerEverySec: z.number().positive().default(2.1),
-  maxSec: z.number().positive().default(48),
+  speed: z.number().positive().default(780).meta({ title: "Ball speed" }),
+  threshold: z.number().min(0.55).max(0.98).default(0.85).meta({ title: "Board share to win", description: "0.85 means 85% of the board." }),
+  powerEverySec: z.number().positive().default(2.1).meta({ title: "Seconds between power-ups" }),
+  maxSec: z.number().positive().default(48).meta({ title: "Time limit (seconds)" }),
 });
 export type TerritoryParams = z.infer<typeof territoryParamsSchema>;
 

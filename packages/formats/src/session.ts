@@ -3,7 +3,7 @@ import { buildTimeline, cameraAt, type Direction, type Timeline } from "@sve/dir
 import { drawBackdrop, type Ctx, type SpriteBank } from "@sve/render";
 import type { Skin } from "@sve/skins";
 import type { z } from "zod";
-import type { FormatDefinition, SimulationResult, VideoMetadata } from "./contract";
+import type { FormatDefinition, FormatUses, SimulationResult, VideoMetadata } from "./contract";
 import { clockEvents, drawClock, type ClockStyle } from "./clock";
 import { applyCamera, drawCaption, drawRewind, drawSpotlight } from "./overlays";
 import type { VideoSpec } from "./spec";
@@ -36,8 +36,10 @@ export interface SeedReport {
 export interface FormatHandle {
   id: string;
   name: string;
+  summary: string;
   references: readonly string[];
   factions: { min: number; max: number };
+  uses: FormatUses;
   /** Source of the parameter forms in the Studio. */
   paramsSchema: z.ZodType;
   /** Clock shown when a spec does not choose one. */
@@ -78,8 +80,10 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
   return {
     id: format.id,
     name: format.name,
+    summary: format.summary,
     references: format.references,
     factions: format.factions,
+    uses: format.uses,
     paramsSchema: format.paramsSchema,
     defaultClock,
     evaluate(run, skin) {

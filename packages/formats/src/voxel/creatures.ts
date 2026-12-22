@@ -29,6 +29,7 @@ const RECIPES = {
 
 export type CreatureId = keyof typeof RECIPES;
 export const CREATURE_IDS = Object.keys(RECIPES) as [CreatureId, ...CreatureId[]];
+export const CREATURES = CREATURE_IDS.map((value) => ({ value, label: RECIPES[value].label.charAt(0) + RECIPES[value].label.slice(1).toLowerCase() }));
 
 /** Builds the shell of an animal facing +z, centered on the origin. */
 export function buildCreature(id: CreatureId): { label: string; voxels: Voxel[] } {

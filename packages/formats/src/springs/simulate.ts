@@ -3,11 +3,9 @@ import { z } from "zod";
 import type { SimulationResult } from "../contract";
 
 export const springsParamsSchema = z.object({
-  /** Eggs, each on its own diameter between two springs. */
-  eggs: z.number().int().min(10).max(36).default(24),
-  periodSec: z.number().positive().default(1.5),
-  /** Seconds each figure holds before drifting into the next. */
-  holdSec: z.number().positive().default(3),
+  eggs: z.number().int().min(10).max(36).default(24).meta({ title: "Number of balls", description: "Each one swings between two springs." }),
+  periodSec: z.number().positive().default(1.5).meta({ title: "Seconds per swing" }),
+  holdSec: z.number().positive().default(3).meta({ title: "Seconds per figure", description: "How long each figure holds before drifting into the next." }),
 });
 export type SpringsParams = z.infer<typeof springsParamsSchema>;
 

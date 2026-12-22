@@ -212,8 +212,14 @@ function drawHud({ ctx, result, skin, simSec }: Scene<GroveResult>): void {
 export const grove = defineFormat<GroveParams, GroveResult>({
   id: "grove",
   name: "Musical grove",
+  summary: "Each bounce plants a tree until the island is green.",
   references: ["Dg5KBgjtBDG"],
   factions: { min: 1, max: 1 },
+  uses: {
+    theme: ["background", "arena", "accent", "font", "backdrop"],
+    copy: ["title", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: groveParamsSchema,
   stage: { x: 0, y: 300, width: 1080, height: 1200 },
   simulate: simulateGrove,

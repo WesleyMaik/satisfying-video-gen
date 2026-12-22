@@ -3,6 +3,7 @@ import { createLayer, drawConfetti, drawPopText, drawShockwave, drawText, lighte
 import { z } from "zod";
 import { fixed, recentEvents } from "../beats";
 import { defineFormat, type Scene, type SimulationResult } from "../contract";
+import { choice } from "../fields";
 import { drawHandle, drawTitle } from "../overlays";
 
 /** Flags with few, clearly separable colors, ordered from easy to hard. */
@@ -12,11 +13,12 @@ const POOL = [
   ["tn", "Tunisia"], ["co", "Colombia"], ["at", "Austria"], ["pe", "Peru"], ["dk", "Denmark"], ["vn", "Vietnam"], ["dz", "Algeria"],
   ["bs", "Bahamas"], ["mc", "Monaco"], ["cd", "DR Congo"], ["th", "Thailand"], ["lu", "Luxembourg"],
 ] as const;
+const NAMES = new Map<string, string>(POOL);
+const FLAGS = POOL.map(([value, label]) => ({ value, label, image: `flags/${value}.svg` }));
 
 const paramsSchema = z.object({
-  /** Flags in order, as ISO codes; picked by the seed when omitted. */
-  flags: z.array(z.string().length(2)).min(1).max(5).optional(),
-  rounds: z.number().int().min(1).max(5).default(3),
+  flags: z.array(choice(FLAGS)).min(3).max(5).optional().meta({ title: "Flags to guess", description: "In the order they appear. Automatic picks different ones for each run." }),
+  rounds: z.number().int().min(3).max(5).default(3).meta({ title: "Number of flags", description: "From easy to hard.", unusedWith: "flags" }),
 });
 type FlagParams = z.infer<typeof paramsSchema>;
 
@@ -39,18 +41,13 @@ const wide = (code: string): string => `flags-wide/${code}.svg`;
 
 function simulateFlag(params: FlagParams, seed: string): FlagResult {
   const rng = createRng(seed);
-  const nameOf = new Map<string, string>(POOL);
-  let codes = params.flags;
+  let codes: readonly string[] | undefined = params.flags;
   if (!codes) {
     // One pick per difficulty band, so every video gets harder.
     const band = POOL.length / params.rounds;
     codes = Array.from({ length: params.rounds }, (_, round) => POOL[Math.floor(round * band + rng.next() * band)]?.[0] ?? "jp");
   }
-  const rounds = codes.map((code) => {
-    const name = nameOf.get(code);
-    if (!name) throw new Error(`Flag "${code}" is not in the quiz pool: ${POOL.map(([id]) => id).join(", ")}`);
-    return { code, name };
-  });
+  const rounds = codes.map((code) => ({ code, name: NAMES.get(code) ?? code }));
   const events: SimEvent[] = rounds.flatMap((_, round) => {
     const start = round * ROUND_SEC;
     const ticks = Array.from({ length: 26 }, (_, i): SimEvent => ({
@@ -316,8 +313,13 @@ function drawHud({ ctx, result, skin, simSec }: Scene<FlagResult>): void {
 export const flag = defineFormat<FlagParams, FlagResult>({
   id: "flag",
   name: "Guess the flag",
+  summary: "Colors pour into a flag that viewers try to guess.",
   references: ["DhDwflqhY6k"],
   factions: { min: 1, max: 1 },
+  uses: {
+    theme: ["background", "accent", "text", "font", "backdrop"],
+    copy: ["title", "handle"],
+  },
   paramsSchema,
   stage: { x: 0, y: 240, width: 1080, height: 1520 },
   simulate: simulateFlag,

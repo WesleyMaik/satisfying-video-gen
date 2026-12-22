@@ -6,8 +6,15 @@ import { simulateSwarm, SWARM_STAGE, swarmParamsSchema, type SwarmParams, type S
 export const swarm = defineFormat<SwarmParams, SwarmResult>({
   id: "swarm",
   name: "Swarm conversion battle",
+  summary: "Three teams convert each other, like rock, paper, scissors.",
   references: ["DgQx5BhyGSp", "Dg8RxzSBj6S", "Df1UvSrMw-K", "DhDO_T5yjlL"],
   factions: { min: 3, max: 3 },
+  uses: {
+    cast: { one: "team", many: "teams", fields: ["label", "color", "sprite", "eyes"] },
+    theme: ["background", "arena", "accent", "text", "font", "backdrop"],
+    copy: ["title", "subtitle", "winner", "winnerSub", "handle"],
+    coldOpen: true,
+  },
   paramsSchema: swarmParamsSchema,
   stage: SWARM_STAGE,
   clip: true,
