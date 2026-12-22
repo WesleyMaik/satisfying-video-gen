@@ -1,7 +1,8 @@
 node_modules/
 dist/
 out/
+references/
 .turbo/
 *.log
 .DS_Store
-apps/studio/public/generated/
+.claude/settings.local.json
