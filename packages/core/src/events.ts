@@ -1,41 +1,49 @@
-import type { Vec2 } from "./math.js";
-
 /**
- * Kinds of moments a simulation can announce. Rendering and audio subscribe
- * to these instead of re-deriving meaning from raw state, which keeps visual
- * effects and sound effects synchronized by construction.
+ * Moments a simulation can announce. Rendering, camera and audio all consume
+ * the same log, so effects and sound are synchronized by construction.
  */
 export type SimEventType =
-  | "collide"
+  | "bounce"
+  | "hit"
   | "convert"
   | "merge"
-  | "eliminate-faction"
-  | "power-up"
+  | "cut"
+  | "break"
+  | "spawn"
+  | "tick"
+  | "note"
+  | "powerup"
+  | "eliminate"
   | "milestone"
-  | "story"
+  | "reveal"
   | "victory";
 
-/**
- * A single timestamped moment inside a simulation.
- */
+/** A single timestamped moment in simulation time. */
 export interface SimEvent {
-  /** Seconds from the start of the video. */
   timeSec: number;
   type: SimEventType;
-  /** Faction that caused the event, when applicable. */
-  factionId?: string;
-  /** Faction affected by the event, when applicable. */
-  targetFactionId?: string;
-  /** Index-based faction reference used by simulations before skinning. */
-  factionIndex?: number;
-  /** Index-based target faction reference used by simulations. */
-  targetFactionIndex?: number;
-  /** Arena position where the event happened, when applicable. */
-  position?: Vec2;
-  /** Relative strength in [0, 1], used to scale effects and volume. */
+  /** Position in frame coordinates (1080x1920), when the event has a place. */
+  x?: number;
+  y?: number;
+  /** Relative strength in [0, 1]; scales particles, shake and volume. */
   intensity: number;
-  /** Optional on-screen announcement text. */
-  label?: string;
-  /** Optional numeric payload, for example damage dealt by a hit. */
+  /** Faction or contestant that caused the event. */
+  actor?: number;
+  /** Faction or contestant affected by the event. */
+  target?: number;
+  /** Format-specific number, for example a merge tier or note index. */
   value?: number;
+  label?: string;
+}
+
+/** Index of the first event at or after `timeSec` in a chronological log. */
+export function firstEventIndex(events: readonly SimEvent[], timeSec: number): number {
+  let low = 0;
+  let high = events.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((events[middle]?.timeSec ?? Infinity) < timeSec) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }

@@ -1,7 +1,9 @@
 /**
- * Core primitives shared by every format: seeded randomness, math helpers and
- * the event vocabulary that connects simulation, rendering and audio.
+ * Core primitives shared by every package: seeded randomness, deterministic
+ * math, easing curves and the event vocabulary that connects simulation,
+ * rendering and audio.
  */
-export * from "./rng.js";
-export * from "./math.js";
-export * from "./events.js";
+export * from "./rng";
+export * from "./math";
+export * from "./easing";
+export * from "./events";

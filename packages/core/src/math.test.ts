@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deterministicSinCos } from "./math.js";
+import { deterministicSinCos } from "./math";
 
 test("deterministic trig matches Math trig within rendering tolerance", () => {
   for (let i = 0; i <= 64; i += 1) {

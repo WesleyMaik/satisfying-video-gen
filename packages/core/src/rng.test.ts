@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRng, hashSeed } from "./rng.js";
+import { createRng, hashSeed } from "./rng";
 
 test("same seed produces the same sequence", () => {
   const a = createRng("owl-42");
