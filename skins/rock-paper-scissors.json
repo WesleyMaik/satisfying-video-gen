@@ -18,7 +18,7 @@
       "id": "scissors",
       "label": "Scissors",
       "color": "#ff4d6d",
-      "sprite": {"kind": "image", "src": "characters/rock-paper-scissors/scissors.png"},
+      "sprite": {"kind": "emoji", "name": "scissors"},
       "eyes": {"y": -0.2, "spacing": 0.34, "size": 0.15}
     },
     {
