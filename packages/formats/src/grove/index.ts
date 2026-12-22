@@ -26,11 +26,11 @@ function shore(ctx: Ctx, grow: number): void {
   ctx.closePath();
 }
 
-let scenery: HTMLCanvasElement | undefined;
+let scenery: { sand: string; canvas: HTMLCanvasElement } | undefined;
 
-/** Sea, shore and sand never change, so they are painted once. */
+/** Sea, shore and sand never move, so they are painted once per sand color. */
 function sceneryLayer(sand: string): HTMLCanvasElement {
-  if (scenery) return scenery;
+  if (scenery?.sand === sand) return scenery.canvas;
   const { canvas, ctx } = createLayer(1080 + 2 * MARGIN, 1920 + MARGIN);
   ctx.translate(MARGIN, 0);
   const sea = ctx.createLinearGradient(0, HORIZON, 0, 1920);
@@ -61,7 +61,7 @@ function sceneryLayer(sand: string): HTMLCanvasElement {
     ctx.fill();
   }
   ctx.restore();
-  scenery = canvas;
+  scenery = { sand, canvas };
   return canvas;
 }
 
