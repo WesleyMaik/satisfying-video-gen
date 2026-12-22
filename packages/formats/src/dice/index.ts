@@ -1,0 +1,187 @@
+import { createRng, deterministicSinCos, easeOutBack, easeOutCubic, envelope, progress, type SimEvent } from "@sve/core";
+import { darken, drawText, roundedRect, withAlpha, type Ctx } from "@sve/render";
+import { z } from "zod";
+import { fixed } from "../beats";
+import { defineFormat, type Scene, type SimulationResult } from "../contract";
+import { drawHandle, drawTitle } from "../overlays";
+
+const paramsSchema = z.object({
+  /** Seconds between rolls. */
+  rollSec: z.number().positive().default(0.95),
+  rolls: z.number().int().min(18).max(70).default(38),
+  /** Shows the answer at the end; the reference withholds it to earn comments. */
+  reveal: z.boolean().default(false),
+});
+type DiceParams = z.infer<typeof paramsSchema>;
+
+/** Off-center on purpose: the app's buttons cover the right edge. */
+const GRID = { columns: 8, rows: 10, x: 150, y: 690, gap: 99, size: 64 };
+const FLIP_SEC = 0.32;
+const REVEAL_SEC = 3;
+
+interface DiceResult extends SimulationResult {
+  /** Face per roll and die. */
+  faces: number[][];
+  target: number;
+  rollSec: number;
+  revealSec: number;
+}
+
+const nameOf = (die: number): string => `${String.fromCharCode(65 + (die % GRID.columns))}${Math.floor(die / GRID.columns) + 1}`;
+const centerOf = (die: number) => ({ x: GRID.x + (die % GRID.columns) * GRID.gap, y: GRID.y + Math.floor(die / GRID.columns) * GRID.gap });
+const nextDown = (face: number): number => (face === 1 ? 6 : face - 1);
+
+function simulateDice(params: DiceParams, seed: string): DiceResult {
+  const rng = createRng(seed);
+  const total = GRID.columns * GRID.rows;
+  const target = rng.int(0, total - 1);
+  const faces: number[][] = [Array.from({ length: total }, () => rng.int(1, 6))];
+  const streaks = Array.from({ length: total }, () => 0);
+  for (let roll = 1; roll < params.rolls; roll += 1) {
+    const previous = faces[roll - 1] ?? [];
+    faces.push(
+      previous.map((face, die) => {
+        if (die === target) return nextDown(face);
+        let next = rng.int(1, 6);
+        // Decoys may count down twice in a row, never long enough to be a second answer.
+        while (next === face || (next === nextDown(face) && (streaks[die] ?? 0) >= 2)) next = rng.int(1, 6);
+        streaks[die] = next === nextDown(face) ? (streaks[die] ?? 0) + 1 : 0;
+        return next;
+      }),
+    );
+  }
+  const revealSec = params.rolls * params.rollSec;
+  const events: SimEvent[] = faces.slice(1).flatMap((_, index) => {
+    const timeSec = (index + 1) * params.rollSec;
+    return [0, 0.035, 0.08].map((delay, i): SimEvent => ({ timeSec: timeSec + delay, type: "tick", x: 200 + i * 340, intensity: 0.9 - i * 0.2, actor: i }));
+  });
+  if (params.reveal) events.push({ timeSec: revealSec, type: "reveal", ...centerOf(target), intensity: 1 });
+  return {
+    durationSec: revealSec + (params.reveal ? REVEAL_SEC : 0),
+    decidedSec: revealSec,
+    events,
+    winner: null,
+    stats: { answer: nameOf(target) },
+    faces, target, rollSec: params.rollSec, revealSec,
+  };
+}
+
+const PIPS: Record<number, ReadonlyArray<readonly [number, number]>> = {
+  1: [[0, 0]],
+  2: [[1, -1], [-1, 1]],
+  3: [[1, -1], [0, 0], [-1, 1]],
+  4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+  6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+};
+
+function drawDie(ctx: Ctx, x: number, y: number, size: number, face: number, squash: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, Math.max(0.04, Math.abs(squash)));
+  roundedRect(ctx, -size / 2, -size / 2, size, size, size * 0.2);
+  ctx.fillStyle = "#fbfbff";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#c5c8dc";
+  ctx.stroke();
+  ctx.fillStyle = face === 1 ? "#e11d2e" : "#23253a";
+  for (const [px, py] of PIPS[face] ?? []) {
+    ctx.beginPath();
+    ctx.arc(px * size * 0.25, py * size * 0.25, size * (face === 1 ? 0.13 : 0.085), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawWorld({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
+  const { theme } = skin;
+  const roll = Math.min(result.faces.length - 1, Math.floor(simSec / result.rollSec));
+  const age = simSec - roll * result.rollSec;
+  const revealed = simSec >= result.revealSec && result.durationSec > result.revealSec;
+  for (let column = 0; column < GRID.columns; column += 1) {
+    drawText(ctx, String.fromCharCode(65 + column), GRID.x + column * GRID.gap, GRID.y - 76, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
+  }
+  for (let row = 0; row < GRID.rows; row += 1) {
+    drawText(ctx, String(row + 1), GRID.x - 82, GRID.y + row * GRID.gap, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
+  }
+  const total = GRID.columns * GRID.rows;
+  for (let die = 0; die < total; die += 1) {
+    const { x, y } = centerOf(die);
+    // The roll ripples diagonally, so the board reads as one wave.
+    const delay = ((die % GRID.columns) + Math.floor(die / GRID.columns)) * 0.007;
+    const t = roll === 0 ? 1 : progress(age, delay, delay + FLIP_SEC);
+    const face = (t < 0.5 ? result.faces[roll - 1] : result.faces[roll])?.[die] ?? 1;
+    ctx.save();
+    if (revealed && die !== result.target) ctx.globalAlpha = 1 - 0.8 * progress(simSec, result.revealSec, result.revealSec + 0.4);
+    roundedRect(ctx, x - 45, y - 45, 90, 90, 16);
+    ctx.fillStyle = theme.arena;
+    ctx.fill();
+    ctx.strokeStyle = darken(theme.arena, 0.3);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const lift = Math.sin(t * Math.PI);
+    drawDie(ctx, x, y - lift * 10, GRID.size * (1 + lift * 0.16), face, deterministicSinCos(easeOutCubic(t) * Math.PI).cos);
+    ctx.restore();
+  }
+  if (revealed) {
+    const { x, y } = centerOf(result.target);
+    const pop = easeOutBack(progress(simSec, result.revealSec + 0.2, result.revealSec + 0.6));
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(x, y, 64 * pop, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function drawHud({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
+  drawTitle(ctx, skin, { titleY: 372, titleSize: 70, subtitleY: 460, subtitleSize: 40 });
+  const { theme } = skin;
+  const width = GRID.gap * GRID.columns;
+  roundedRect(ctx, GRID.x - 48, 545, width, 10, 5);
+  ctx.fillStyle = withAlpha(theme.text, 0.12);
+  ctx.fill();
+  roundedRect(ctx, GRID.x - 48, 545, width * (1 - progress(simSec, 0, result.revealSec)), 10, 5);
+  ctx.fillStyle = theme.accent;
+  ctx.fill();
+  drawHandle(ctx, skin, 1690);
+
+  const row = Math.floor(result.target / GRID.columns);
+  const hints = [
+    { atSec: result.revealSec * 0.42, text: `HINT: it's in the *${result.target % GRID.columns < 4 ? "LEFT" : "RIGHT"}* half` },
+    { atSec: result.revealSec * 0.72, text: `HINT: rows *${row < 5 ? "1 to 5" : "6 to 10"}*` },
+  ];
+  for (const hint of hints) {
+    const alpha = envelope(simSec, hint.atSec, hint.atSec + 3.2, 0.25, 0.4);
+    if (alpha <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    drawText(ctx, hint.text, 540, 1762, { font: theme.font, size: 58, color: theme.text, accent: theme.accent, outline: "#0c0c22", maxWidth: 940 });
+    ctx.restore();
+  }
+}
+
+/** Observation puzzle: one die of eighty secretly counts down. */
+export const dice = defineFormat<DiceParams, DiceResult>({
+  id: "dice",
+  name: "Counting-down die",
+  references: ["DgdD_CXBCUj"],
+  factions: { min: 1, max: 1 },
+  paramsSchema,
+  stage: { x: 0, y: 560, width: 1080, height: 1160 },
+  simulate: simulateDice,
+  score: () => 0,
+  direct: (result) => ({
+    beats: result.durationSec > result.revealSec
+      ? [{ fromSec: result.revealSec, toSec: result.durationSec, zoom: 1.6, focus: fixed(centerOf(result.target).x, centerOf(result.target).y), caption: { text: `IT WAS *${nameOf(result.target)}*` } }]
+      : [],
+  }),
+  drawWorld,
+  drawHud,
+  describe: () => ({
+    title: "Which die is counting down?",
+    description: "One of these 80 dice only ever counts down. Comment the spot, like C7.",
+    hashtags: ["#puzzle", "#brainteaser", "#dice", "#shorts"],
+  }),
+});
