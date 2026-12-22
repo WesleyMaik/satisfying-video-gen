@@ -35,12 +35,9 @@ export function parseDocument(document: VideoDocument): ParseResult {
 export const runKeyOf = ({ spec, skin }: ParsedDocument): string =>
   JSON.stringify([spec.format, spec.seed, spec.params, spec.coldOpen, spec.clock, skin.factions, spec.audio.song ?? skin.audio.song]);
 
-/** Why a video cannot be published yet; the server applies the same rule. */
-export function publishProblem({ score, videoSec }: SeedReport): string | null {
-  if (!Number.isFinite(score)) return "This run never reaches an ending.";
-  if (videoSec < 30 || videoSec > 60) return `The video lasts ${videoSec.toFixed(1)}s; published videos last 30 to 60s.`;
-  return null;
-}
+/** Advice about the length of a video; it never blocks saving or rendering. */
+export const lengthWarning = ({ videoSec }: Pick<SeedReport, "videoSec">): string | null =>
+  videoSec < 30 || videoSec > 60 ? `This video lasts ${videoSec.toFixed(1)}s; 30 to 60s is the recommended length.` : null;
 
 /** On-screen title without the accent marks, for lists and headings. */
 export function titleOf(spec: unknown, skin: unknown, fallback: string): string {

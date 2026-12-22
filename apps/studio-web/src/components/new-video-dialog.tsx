@@ -5,7 +5,7 @@ import { FORMATS, getFormat, type SeedReport } from "@sve/formats";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api, messageOf, type LibraryData } from "../lib/api";
-import { freeName, parseDocument, publishProblem, slugOf } from "../lib/document";
+import { freeName, lengthWarning, parseDocument, slugOf } from "../lib/document";
 import { mineSeeds } from "../lib/engine";
 import { asObject } from "../lib/json";
 import { castRange, looksFor } from "../lib/skins";
@@ -54,9 +54,10 @@ export function NewVideoDialog({ library }: { library: LibraryData }) {
       if (!result.ok) throw new Error(result.error);
       const reports: SeedReport[] = [];
       await mineSeeds(result.parsed, FIRST_SEEDS, (report) => reports.push(report), current.signal);
-      const best = rankReports(reports).find((report) => publishProblem(report) === null);
+      const ranked = rankReports(reports);
+      const best = ranked.find((report) => lengthWarning(report) === null) ?? ranked[0];
       await api.create({ ...spec, seed: best?.seed ?? spec.seed });
-      if (!best) toast.add({ title: "Created as a draft", description: "None of the first runs lasts 30 to 60 seconds. Use “Find a better run”, or change the parameters.", type: "warning" });
+      if (!best) toast.add({ title: "Created as a draft", description: "None of the first runs reaches an ending. Use “Find a better run”, or change the parameters.", type: "warning" });
       navigate(`/videos/${id}`);
     } catch (cause) {
       if (!current.signal.aborted) setError(messageOf(cause));

@@ -9,7 +9,7 @@ export type JobRequest =
 export type JobMessage = JobRequest | { type: "cancel" };
 
 export interface CheckOutcome {
-  /** Why the video cannot be published; null when it can. */
+  /** Why the video cannot be rendered; null when it can. Length is only a warning, shown by the editor. */
   reason: string | null;
   report: SeedReport;
 }

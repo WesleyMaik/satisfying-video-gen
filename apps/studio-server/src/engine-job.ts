@@ -41,12 +41,7 @@ function check(spec: unknown, skin: unknown): CheckOutcome {
   const { parsed, dressed, format } = open(spec, skin);
   const report = format.evaluate(parsed, dressed);
   const ended = Number.isFinite(report.score);
-  const inRange = report.videoSec >= 30 && report.videoSec <= 60;
-  const reason = !ended
-    ? "This run never reaches an ending. Use “Find a better run” in the Video section."
-    : inRange
-      ? null
-      : `The video lasts ${report.videoSec.toFixed(1)}s; published videos last 30 to 60s.`;
+  const reason = ended ? null : "This run never reaches an ending. Use “Find a better run” in the Video section.";
   // JSON turns -Infinity into null, so the score is only kept when it means something.
   return { reason, report: { ...report, score: ended ? report.score : 0 } };
 }
