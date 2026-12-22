@@ -1,0 +1,9 @@
+{
+  "id": "countries-pile",
+  "format": "merge",
+  "skin": "nations-ladder",
+  "seed": "merge-3",
+  "params": {
+    "drift": 0.5
+  }
+}

@@ -20,11 +20,11 @@ export const merge = defineFormat<MergeParams, MergeResult>({
     const { triggerSec, decidedSec } = result;
     return {
       beats: [
-        { fromSec: triggerSec - 1.5, toSec: triggerSec - 0.05, speed: 0.6, zoom: 1.22, focus: fixed(FLASK.x, 560), spotlight: 0.25, tension: true, caption: { text: "ONE MORE*...*" } },
+        { fromSec: triggerSec - 1.5, toSec: triggerSec - 0.05, speed: 0.6, zoom: 1.22, focus: fixed(FLASK.x, 560), spotlight: 0.25, tension: true, caption: { text: result.stacked ? "ONE MORE*...*" : "SO *CLOSE*..." } },
         { fromSec: triggerSec, toSec: decidedSec + 0.05, speed: 0.4, zoom: 1.12, focus: fixed(FLASK.x, 1000) },
       ],
       shake: { merge: 5, victory: 18 },
-      coldOpen: glimpse(triggerSec - 0.5, fixed(FLASK.x, 620), { text: `1 DROP FROM *${last.toUpperCase()}*`, sub: "watch the whole chain go" }, 1.25),
+      coldOpen: glimpse(triggerSec - 0.5, fixed(FLASK.x, 620), { text: result.stacked ? `1 DROP FROM *${last.toUpperCase()}*` : `ALMOST *${last.toUpperCase()}*`, sub: "watch the whole chain go" }, 1.25),
     };
   },
 

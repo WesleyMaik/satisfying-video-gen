@@ -1,18 +1,11 @@
-import { clamp, easeOutBack, easeOutCubic, progress } from "@sve/core";
+import { easeOutBack, easeOutCubic, progress } from "@sve/core";
 import { drawConfetti, drawRays, drawShards, drawShockwave, drawText, lighten, withAlpha } from "@sve/render";
 import { recentEvents } from "../beats";
 import type { Scene } from "../contract";
 import { drawHandle, fillCopy } from "../overlays";
 import { drawFlask, FLASK } from "../flask";
-import { radiusOf, type Drop, type MergeResult } from "./simulate";
-
-function heightAt(drop: Drop, simSec: number, stepSec: number): number {
-  const position = (simSec - drop.fromSec) / stepSec;
-  const index = clamp(Math.floor(position), 0, Math.max(0, drop.heights.length - 1));
-  const from = drop.heights[index] ?? 0;
-  const to = drop.heights[index + 1] ?? from;
-  return from + (to - from) * clamp(position - index, 0, 1);
-}
+import { piecePosition } from "../pile";
+import { radiusOf, type MergeResult } from "./simulate";
 
 export function drawMergeWorld({ ctx, result, skin, sprites, simSec }: Scene<MergeResult>): void {
   let pulse = 0;
@@ -29,7 +22,8 @@ export function drawMergeWorld({ ctx, result, skin, sprites, simSec }: Scene<Mer
     const age = simSec - drop.fromSec;
     const pop = drop.tier === 0 ? 1 : 0.72 + 0.28 * easeOutBack(progress(age, 0, 0.26));
     const flash = drop.tier === 0 ? 0 : 1 - progress(age, 0, 0.2);
-    sprites.drawBall(ctx, faction, FLASK.x, heightAt(drop, simSec, result.stepSec), radiusOf(drop.tier, result.tiers) * 2 * pop, { flash: flash * 0.8 });
+    const { x, y } = piecePosition(drop, simSec);
+    sprites.drawBall(ctx, faction, x, y, radiusOf(drop.tier, result.tiers) * 2 * pop, { flash: flash * 0.8 });
   }
 
   for (const { event, ageSec, index } of recentEvents(result.events, simSec, 0.9)) {
@@ -37,9 +31,9 @@ export function drawMergeWorld({ ctx, result, skin, sprites, simSec }: Scene<Mer
     const tier = event.actor ?? 0;
     const radius = radiusOf(tier, result.tiers);
     const color = lighten(skin.factions[tier]?.color ?? "#ffffff", 0.4);
-    drawShockwave(ctx, FLASK.x, event.y ?? 0, radius * 1.9, "#ffffff", ageSec / 0.55, 7);
-    drawShockwave(ctx, FLASK.x, event.y ?? 0, radius * 2.8, color, ageSec / 0.85, 4);
-    if (tier >= 3) drawShards(ctx, FLASK.x, event.y ?? 0, ageSec, { count: 8 + tier * 5, size: 12, speed: 500 + tier * 90, gravity: 600, lifeSec: 0.85, colors: [color, "#ffffff"], seed: index, shape: "circle" });
+    drawShockwave(ctx, event.x ?? FLASK.x, event.y ?? 0, radius * 1.9, "#ffffff", ageSec / 0.55, 7);
+    drawShockwave(ctx, event.x ?? FLASK.x, event.y ?? 0, radius * 2.8, color, ageSec / 0.85, 4);
+    if (tier >= 3) drawShards(ctx, event.x ?? FLASK.x, event.y ?? 0, ageSec, { count: 8 + tier * 5, size: 12, speed: 500 + tier * 90, gravity: 600, lifeSec: 0.85, colors: [color, "#ffffff"], seed: index, shape: "circle" });
   }
 }
 

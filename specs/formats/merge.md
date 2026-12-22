@@ -12,3 +12,9 @@
 ## Good seed
 
 The complete ladder is visible when the last ball starts the chain.
+
+## Options
+
+- `drift` (0 to 1, default 0): 0 keeps the perfect column of the reference.
+  Above 0 the balls fall off center and pile up in the flask. See
+  `specs/videos/countries-pile.json`.
