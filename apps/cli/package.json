@@ -1,11 +1,16 @@
 {
   "name": "@sve/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc -p tsconfig.json --noEmit" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
   "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
     "@sve/audio": "*",
-    "@sve/formats": "*"
+    "@sve/director": "*",
+    "@sve/formats": "*",
+    "@sve/skins": "*",
+    "zod": "^4.0.0"
   }
 }

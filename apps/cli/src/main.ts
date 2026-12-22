@@ -1,277 +1,198 @@
-import { encodeWav, renderEventAudio } from "@sve/audio";
-import {
-  createBuiltinSkinRegistry,
-  describeDice,
-  describeExponential,
-  describeFlag,
-  describeMathRace,
-  describeMaze,
-  describeMerge,
-  describeOrb,
-  describeSprings,
-  describeSwarm,
-  describeTerritory,
-  mineDiceSeeds,
-  mineExponentialSeeds,
-  mineFlagSeeds,
-  mineMathRaceSeeds,
-  mineMazeSeeds,
-  mineMergeSeeds,
-  mineOrbSeeds,
-  mineSpringsSeeds,
-  mineSwarmSeeds,
-  mineTerritorySeeds,
-  simulateDice,
-  simulateExponential,
-  simulateFlag,
-  simulateMathRace,
-  simulateMaze,
-  simulateMerge,
-  simulateOrb,
-  simulateSprings,
-  simulateSwarm,
-  simulateTerritory,
-  type Skin,
-} from "@sve/formats";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { runQa } from "./qa.js";
+import { dressSkin, FORMATS, getFormat, videoSpecSchema, type SeedReport, type VideoSpec } from "@sve/formats";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { measureDelivery, PEAK_LIMIT_DB, reportDelivery } from "./qa";
+import { createRenderer, type Renderer } from "./renderer";
+import { tileImages } from "./sheet";
+import { writeSoundtrack } from "./soundtrack";
+import { listSkins, listSpecs, loadSkin, loadSpec, OUT_DIR } from "./workspace";
+
+const USAGE = `Usage: npm run cli -- <command>
+
+  formats                                   list formats and faction limits
+  skins                                     list skins
+  mine   --format id --skin id [--count n] [--params json]
+                                            rank seeds by drama
+  sheet  <spec...> [--frames 24] [--from s] [--to s]
+                                            contact sheet without rendering video
+  audio  <spec>                             soundtrack only, as WAV
+  render <spec...> | --all [--draft]        finished videos with sound, then QA
+  qa     <file...>                          delivery check: size, length, loudness, peak
+
+A <spec> is an id in specs/videos or a path to a JSON file.`;
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    format: { type: "string" },
+    skin: { type: "string" },
+    seed: { type: "string" },
+    params: { type: "string", default: "{}" },
+    count: { type: "string", default: "60" },
+    frames: { type: "string", default: "24" },
+    from: { type: "string" },
+    to: { type: "string" },
+    fps: { type: "string", default: "60" },
+    all: { type: "boolean", default: false },
+    draft: { type: "boolean", default: false },
+  },
+});
+const [command, ...args] = positionals;
+
+function specFromArgs(): VideoSpec {
+  const [reference] = args;
+  if (reference) return loadSpec(reference);
+  if (!values.format || !values.skin) throw new Error("Pass a spec, or --format and --skin");
+  return videoSpecSchema.parse({
+    id: `${values.format}-${values.skin}`,
+    format: values.format,
+    skin: values.skin,
+    seed: values.seed ?? `${values.format}-0`,
+    params: JSON.parse(values.params),
+  });
+}
+
+/** Seeds outside the 30 to 60 second target need far more drama to rank. */
+const lengthPenalty = (videoSec: number): number => 2 * Math.max(0, 30 - videoSec, videoSec - 60);
+
+function mine(spec: VideoSpec, count: number): SeedReport[] {
+  const format = getFormat(spec.format);
+  const skin = dressSkin(loadSkin(spec.skin), spec);
+  return Array.from({ length: count }, (_, i) => format.evaluate(spec.params, `${spec.format}-${i}`, skin, spec.coldOpen))
+    .filter((report) => Number.isFinite(report.score))
+    .map((report) => ({ ...report, score: report.score - lengthPenalty(report.videoSec) }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function openSpec(spec: VideoSpec) {
+  const skin = loadSkin(spec.skin);
+  const dressed = dressSkin(skin, spec);
+  return { skin, dressed, session: getFormat(spec.format).open(spec.params, spec.seed, dressed, spec.coldOpen) };
+}
+
+function renderAudio(spec: VideoSpec): string {
+  const { dressed, session } = openSpec(spec);
+  mkdirSync(OUT_DIR, { recursive: true });
+  const output = join(OUT_DIR, `${spec.id}.wav`);
+  writeSoundtrack(session, dressed.audio, output);
+  return output;
+}
 
 /**
- * Command-line entry point used by humans and agents alike:
- *
- * - `formats` lists implemented formats.
- * - `skins` lists registered skins and their audio identities.
- * - `mine --format <id> --skin <id> --candidates <n> --target <sec>` ranks seeds.
- * - `simulate --format <id> --skin <id> --seed <seed> --out <dir>` writes
- *   summary JSON and the procedural audio stem for one battle.
- * - `qa [--contact-sheets <dir>] <file.mp4>...` gates rendered previews on
- *   9:16, duration, fps, loudness and true peak; exits 1 on any failure.
+ * Joins picture and sound. AAC can overshoot the mastered peak, so a hot
+ * result is encoded once more, lower by the measured excess.
  */
-function flag(name: string, fallback: string): string {
-  const index = process.argv.indexOf(`--${name}`);
-  return index >= 0 ? (process.argv[index + 1] ?? fallback) : fallback;
+function mux(picture: string, sound: string, output: string): void {
+  const encode = (gainDb: number): void => {
+    execFileSync("ffmpeg", [
+      "-y", "-loglevel", "error", "-i", picture, "-i", sound,
+      "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", `volume=${gainDb.toFixed(2)}dB`, "-c:a", "aac", "-b:a", "256k",
+      "-shortest", "-movflags", "+faststart", output,
+    ]);
+  };
+  encode(0);
+  const peak = measureDelivery(output).loudness?.truePeakDb ?? -Infinity;
+  if (peak > PEAK_LIMIT_DB) encode(PEAK_LIMIT_DB - 0.2 - peak);
 }
 
-const FORMATS = ["swarm", "merge", "orb", "territory", "springs", "flag", "dice", "exponential", "maze", "mathrace"] as const;
-type FormatId = (typeof FORMATS)[number];
-
-function formatFlag(): FormatId {
-  const value = flag("format", "swarm");
-  if (!(FORMATS as readonly string[]).includes(value)) {
-    throw new Error(`Unknown format: ${value}. Expected one of ${FORMATS.join(", ")}`);
+/** Renders picture and sound, muxes them and writes the posting text. */
+async function renderVideo(renderer: Renderer, spec: VideoSpec): Promise<boolean> {
+  const { skin, dressed, session } = openSpec(spec);
+  const startedAt = Date.now();
+  const directory = mkdtempSync(join(tmpdir(), "sve-render-"));
+  const output = join(OUT_DIR, `${spec.id}.mp4`);
+  mkdirSync(OUT_DIR, { recursive: true });
+  try {
+    const picture = join(directory, "picture.mp4");
+    const sound = join(directory, "sound.wav");
+    writeSoundtrack(session, dressed.audio, sound);
+    const fps = values.draft ? 30 : Number(values.fps);
+    await renderer.video({ spec, skin, fps, expectedDurationSec: session.timeline.durationSec }, picture, 1);
+    mux(picture, sound, output);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
-  return value as FormatId;
+  const { title, description, hashtags } = session.metadata;
+  writeFileSync(join(OUT_DIR, `${spec.id}.txt`), `${title}\n\n${description}\n\n${hashtags.join(" ")}\n`);
+  console.log(`${spec.id} rendered in ${((Date.now() - startedAt) / 1000).toFixed(0)}s${skin.requiresRightsReview ? "  (RIGHTS REVIEW before posting)" : ""}`);
+  return reportDelivery(output);
 }
 
-const command = process.argv[2] ?? "help";
-const registry = createBuiltinSkinRegistry();
-
-if (command === "formats") {
-  for (const format of FORMATS) console.log(format);
-} else if (command === "skins") {
-  for (const skin of registry.list()) {
-    console.log(
-      `${skin.id}\t${skin.name}\taudio=${skin.audio.id}\trightReview=${skin.requiresRightsReview}`,
-    );
+/** Bundles once and runs a job per spec with the same browser. */
+async function withRenderer(specs: readonly VideoSpec[], job: (renderer: Renderer, spec: VideoSpec) => Promise<void>): Promise<void> {
+  const renderer = await createRenderer();
+  try {
+    for (const spec of specs) await job(renderer, spec);
+  } finally {
+    await renderer.close();
   }
-} else if (command === "mine") {
-  const format = formatFlag();
-  const skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : format === "maze" ? "meme-arena" : "elemental-neon"));
-  const candidates = Number(flag("candidates", "40"));
-  const target = Number(flag("target", "60"));
-  const prefix = flag("prefix", `${format}-${skin.id}`);
-  if (format === "swarm") {
-    const mined = mineSwarmSeeds({ skinId: skin.id, targetDurationSec: target }, prefix, candidates);
-    for (const entry of mined.slice(0, 10)) {
-      const winner =
-        entry.winnerFactionIndex !== null
-          ? (skin.factions[entry.winnerFactionIndex]?.label ?? "?")
-          : "unfinished";
-      console.log(
-        `${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\twinner=${winner}\tleadChanges=${entry.leadChanges}\tfirstElimination=${entry.firstEliminationSec?.toFixed(1) ?? "-"}s\tcounts=${entry.finalCounts.join("/")}`,
-      );
-    }
-  } else if (format === "merge") {
-    const mined = mineMergeSeeds({ skinId: skin.id, targetDurationSec: target }, prefix, candidates);
-    for (const entry of mined.slice(0, 10)) {
-      console.log(
-        `${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\tmaxTier=${entry.maxTier}\tmerges=${entry.merges}\tfinalForm=${entry.reachedFinalForm}`,
-      );
-    }
-  } else if (format === "orb") {
-    const mined = mineOrbSeeds({ skinId: skin.id, targetDurationSec: target }, prefix, candidates);
-    for (const entry of mined.slice(0, 10)) {
-      console.log(
-        `${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\twinner=${entry.winnerIndex ?? "-"}\teliminations=${entry.eliminations}\tfirstElimination=${entry.firstEliminationSec?.toFixed(1) ?? "-"}s`,
-      );
-    }
-  } else if (format === "springs" || format === "flag" || format === "dice" || format === "exponential" || format === "maze" || format === "mathrace") {
-    const miners = {
-      springs: mineSpringsSeeds,
-      flag: mineFlagSeeds,
-      dice: mineDiceSeeds,
-      exponential: mineExponentialSeeds,
-      maze: mineMazeSeeds,
-      mathrace: mineMathRaceSeeds,
-    } as const;
-    const mined = miners[format]({ skinId: skin.id, targetDurationSec: target }, prefix, candidates);
-    for (const entry of mined.slice(0, 10)) {
-      console.log(`${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\t${JSON.stringify(entry)}`);
-    }
-  } else {
-    const mined = mineTerritorySeeds(
-      { skinId: skin.id, targetDurationSec: target },
-      prefix,
-      candidates,
-    );
-    for (const entry of mined.slice(0, 10)) {
-      console.log(
-        `${entry.seed}\tscore=${entry.score.toFixed(1)}\tduration=${entry.durationSec.toFixed(1)}s\twinner=${entry.winnerFactionIndex}\tpercents=${entry.finalPercents.map((value) => value.toFixed(1)).join("/")}\tleadChanges=${entry.leadChanges}\tpowerUps=${entry.powerUpsCollected}`,
-      );
-    }
-  }
-} else if (command === "simulate") {
-  const format = formatFlag();
-  const skin: Skin = registry.get(flag("skin", format === "orb" ? "world-leaders" : format === "maze" ? "meme-arena" : "elemental-neon"));
-  const seed = flag("seed", `${format}-${skin.id}-0`);
-  const outDir = flag("out", "out");
+}
 
-  const run = (): {
-    durationSec: number;
-    events: Parameters<typeof renderEventAudio>[0];
-    summary: Record<string, unknown>;
-  } => {
-    if (format === "merge") {
-      const result = simulateMerge({ skinId: skin.id }, seed, false);
-      return {
-        durationSec: result.durationSec,
-        events: result.events,
-        summary: {
-          winnerTier: result.winnerTier,
-          reachedFinalForm: result.reachedFinalForm,
-          stats: result.stats,
-          metadata: describeMerge(skin, result),
-        },
-      };
-    }
-    if (format === "orb") {
-      const result = simulateOrb({ skinId: skin.id }, seed, false);
-      return {
-        durationSec: result.durationSec,
-        events: result.events,
-        summary: {
-          winnerIndex: result.winnerIndex,
-          stats: result.stats,
-          metadata: describeOrb(skin, result),
-        },
-      };
-    }
-    if (format === "territory") {
-      const result = simulateTerritory({ skinId: skin.id }, seed, false);
-      return {
-        durationSec: result.durationSec,
-        events: result.events,
-        summary: {
-          winner:
-            skin.factions[result.winnerFactionIndex]?.label ?? result.winnerFactionIndex,
-          stats: result.stats,
-          metadata: describeTerritory(skin, result),
-        },
-      };
-    }
-    if (format === "springs" || format === "flag" || format === "dice" || format === "exponential" || format === "maze" || format === "mathrace") {
-      const simulators = {
-        springs: simulateSprings,
-        flag: simulateFlag,
-        dice: simulateDice,
-        exponential: simulateExponential,
-        maze: simulateMaze,
-        mathrace: simulateMathRace,
-      } as const;
-      const describers = {
-        springs: describeSprings,
-        flag: describeFlag,
-        dice: describeDice,
-        exponential: describeExponential,
-        maze: describeMaze,
-        mathrace: describeMathRace,
-      } as const;
-      const result = simulators[format]({ skinId: skin.id }, seed, false) as {
-        durationSec: number;
-        events: Parameters<typeof renderEventAudio>[0];
-        stats: Record<string, unknown>;
-      };
-      return {
-        durationSec: result.durationSec,
-        events: result.events,
-        summary: {
-          stats: result.stats,
-          metadata: (describers[format] as (skin: Skin, result: never) => unknown)(skin, result as never),
-        },
-      };
-    }
-    const result = simulateSwarm({ skinId: skin.id }, seed, false);
-    return {
-      durationSec: result.durationSec,
-      events: result.events,
-      summary: {
-        winner:
-          result.winnerFactionIndex !== null
-            ? (skin.factions[result.winnerFactionIndex]?.label ?? null)
-            : null,
-        stats: result.stats,
-        metadata: describeSwarm(skin, result),
-      },
-    };
-  };
+/** Specs named on the command line, every spec with `--all`, or one built from flags. */
+function selectedSpecs(): VideoSpec[] {
+  if (values.all) return listSpecs().map(loadSpec);
+  return args.length > 1 ? args.map(loadSpec) : [specFromArgs()];
+}
 
-  const { durationSec: simDurationSec, events: simEvents, summary: formatSummary } = run();
-  const directorOffsetSec = format === "swarm" ? 0 : 2.2;
-  const durationSec = simDurationSec + directorOffsetSec;
-  const events =
-    directorOffsetSec === 0
-      ? simEvents
-      : [
-          { timeSec: 0.12, type: "story" as const, intensity: 1, label: "HOW DID WE GET HERE?" },
-          { timeSec: 1.45, type: "milestone" as const, intensity: 0.9, label: "REWIND" },
-          ...simEvents.map((event) => ({ ...event, timeSec: event.timeSec + directorOffsetSec })),
-        ];
-  const summary = {
-    format,
-    skinId: skin.id,
-    seed,
-    durationSec,
-    ...formatSummary,
-    requiresRightsReview: skin.requiresRightsReview,
-  };
-  const summaryPath = `${outDir}/${seed}.json`;
-  const audioPath = `${outDir}/${seed}.wav`;
-  mkdirSync(dirname(summaryPath), { recursive: true });
-  writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
-  writeFileSync(audioPath, encodeWav(renderEventAudio(events, durationSec, skin.audio)));
-  console.log(JSON.stringify({ ...summary, summaryPath, audioPath }, null, 2));
-} else if (command === "qa") {
-  const args = process.argv.slice(3);
-  const sheetIndex = args.indexOf("--contact-sheets");
-  const sheetDir = sheetIndex >= 0 ? args[sheetIndex + 1] : undefined;
-  const files = args.filter(
-    (arg, i) => !arg.startsWith("--") && (sheetIndex < 0 || i !== sheetIndex + 1),
-  );
-  if (files.length === 0) throw new Error("qa needs at least one video file");
-  const { verdicts, sheets } = runQa(files, sheetDir);
-  for (const verdict of verdicts) {
-    const f = verdict.facts;
-    console.log(
-      `${verdict.ok ? "PASS" : "FAIL"}\t${verdict.file}\t${f.width}x${f.height}\t${f.fps}fps\t${f.durationSec.toFixed(1)}s\t${f.integratedLufs?.toFixed(1) ?? "?"} LUFS\t${f.truePeakDbtp?.toFixed(2) ?? "?"} dBTP` +
-        (verdict.failures.length ? `\n  failures: ${verdict.failures.join("; ")}` : "") +
-        (verdict.warnings.length ? `\n  warnings: ${verdict.warnings.join("; ")}` : ""),
+async function sheet(renderer: Renderer, spec: VideoSpec): Promise<void> {
+  const { skin, session } = openSpec(spec);
+  const durationSec = session.timeline.durationSec;
+  const from = Number(values.from ?? 0);
+  const to = Number(values.to ?? durationSec);
+  const frames = Number(values.frames);
+  const times = Array.from({ length: frames }, (_, i) => from + ((to - from) * (i + 0.5)) / frames);
+  const directory = mkdtempSync(join(tmpdir(), "sve-sheet-"));
+  mkdirSync(OUT_DIR, { recursive: true });
+  const output = join(OUT_DIR, `${spec.id}-sheet.jpg`);
+  try {
+    await renderer.stills(
+      { spec, skin, fps: 60, expectedDurationSec: durationSec },
+      times,
+      (index) => join(directory, `${String(index + 1).padStart(3, "0")}.jpeg`),
+      frames <= 4 ? 0.6 : 0.3,
     );
+    const columns = Math.min(6, frames);
+    tileImages(join(directory, "%03d.jpeg"), columns, Math.ceil(frames / columns), frames <= 4 ? 540 : 270, output);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
-  for (const sheet of sheets) console.log(`contact-sheet\t${sheet}`);
-  if (verdicts.some((verdict) => !verdict.ok)) process.exitCode = 1;
-} else {
-  console.log(
-    "Usage: cli <formats|skins|mine|simulate|qa> [--format swarm|merge|orb|territory|springs|flag|dice|exponential|maze|mathrace] [--skin id] [--seed seed] [--candidates n] [--target sec] [--out dir] [files...]",
-  );
+  console.log(`${output}\t${durationSec.toFixed(1)}s\t${JSON.stringify(session.result.stats)}`);
+}
+
+switch (command) {
+  case "formats":
+    for (const format of FORMATS) {
+      console.log(`${format.id}\t${format.name}\tfactions ${format.factions.min}-${format.factions.max}`);
+    }
+    break;
+  case "skins":
+    for (const skin of listSkins()) {
+      console.log(`${skin.id}\t${skin.name}\t${skin.factions.length} factions${skin.requiresRightsReview ? "\tRIGHTS REVIEW" : ""}`);
+    }
+    break;
+  case "mine":
+    for (const report of mine(specFromArgs(), Number(values.count)).slice(0, 8)) {
+      console.log(`${report.seed}\tscore ${report.score.toFixed(1)}\tvideo ${report.videoSec.toFixed(1)}s\t${JSON.stringify(report.stats)}`);
+    }
+    break;
+  case "sheet":
+    await withRenderer(selectedSpecs(), sheet);
+    break;
+  case "audio":
+    console.log(renderAudio(specFromArgs()));
+    break;
+  case "render":
+    await withRenderer(selectedSpecs(), async (renderer, spec) => {
+      if (!(await renderVideo(renderer, spec))) process.exitCode = 1;
+    });
+    break;
+  case "qa":
+    if (!args.map(reportDelivery).every(Boolean)) process.exitCode = 1;
+    break;
+  default:
+    console.log(USAGE);
+    process.exitCode = command ? 1 : 0;
 }
