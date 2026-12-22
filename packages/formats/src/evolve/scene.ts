@@ -5,26 +5,13 @@ import { recentEvents } from "../beats";
 import type { Scene } from "../contract";
 import { drawFlask, FLASK, flaskOutline } from "../flask";
 import { fillCopy } from "../overlays";
-import { FINAL_RADIUS, HOLD_SEC, radiusOf, RECORD_SEC, type EvolveResult, type Fighter } from "./simulate";
+import { piecePosition } from "../pile";
+import { FINAL_RADIUS, HOLD_SEC, radiusOf, type EvolveResult } from "./simulate";
 
 const TITLE_SEC = 2.7;
 const ANNOUNCE_SEC = 1.7;
 /** Characters are drawn a little larger than the circle that carries them. */
 const OVERDRAW = 1.13;
-
-function positionOf(fighter: Fighter, simSec: number): { x: number; y: number; drift: number } {
-  const position = Math.max(0, (simSec - fighter.fromSec) / RECORD_SEC);
-  const last = Math.max(0, fighter.path.length / 2 - 1);
-  const index = Math.min(last, Math.floor(position));
-  const next = Math.min(last, index + 1);
-  const t = clamp(position - index, 0, 1);
-  const at = (i: number, axis: number): number => fighter.path[i * 2 + axis] ?? 0;
-  return {
-    x: at(index, 0) + (at(next, 0) - at(index, 0)) * t,
-    y: at(index, 1) + (at(next, 1) - at(index, 1)) * t,
-    drift: at(next, 0) - at(Math.max(0, index - 6), 0),
-  };
-}
 
 const bestAt = (result: EvolveResult, simSec: number): number =>
   result.reachedSec.reduce((best, sec, tier) => (sec <= simSec ? tier : best), 0);
@@ -93,7 +80,7 @@ export function drawEvolveWorld({ ctx, result, skin, sprites, simSec }: Scene<Ev
     if (sinceBreak > 0) continue;
     const faction = skin.factions[fighter.tier];
     if (!faction) continue;
-    const { x, y, drift } = positionOf(fighter, simSec);
+    const { x, y, drift } = piecePosition(fighter, simSec);
     const age = simSec - fighter.fromSec;
     const pop = fighter.tier === 0 ? 1 : 0.55 + 0.45 * easeOutBack(progress(age, 0, 0.3));
     const shrink = sinceFinal > 0 ? 1 - 0.35 * progress(sinceFinal, 0, 0.3) : 1;
@@ -120,7 +107,7 @@ export function drawEvolveWorld({ ctx, result, skin, sprites, simSec }: Scene<Ev
 
   if (!showFinal) return;
   const fighter = result.fighters.find(({ tier }) => tier === result.tiers - 1);
-  const place = fighter ? positionOf(fighter, simSec) : { x: FLASK.x, y: FLASK.y };
+  const place = fighter ? piecePosition(fighter, simSec) : { x: FLASK.x, y: FLASK.y };
   const grow = 0.3 + 0.7 * easeOutBack(progress(sinceFinal, 0, 0.45));
   const breathe = 1 + 0.012 * Math.sin(simSec * 7);
   const jitter = sinceBreak < 0 ? progress(sinceFinal, 0.5, HOLD_SEC) * 9 : 0;
