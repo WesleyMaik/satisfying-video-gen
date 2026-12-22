@@ -2,7 +2,8 @@ import { clamp, easeInOutCubic, easeOutCubic, lerp, progress, smoothstep } from 
 import { darken, drawConfetti, drawPopText, drawText, lighten, mix, type Ctx } from "@sve/render";
 import type { Scene } from "../contract";
 import { drawHandle } from "../overlays";
-import { blend, rotate, type Quaternion, type VoxelResult } from "./simulate";
+import { blend, rotate, type Quaternion } from "./quaternion";
+import type { VoxelResult } from "./simulate";
 
 type Point = readonly [number, number, number];
 
@@ -101,6 +102,40 @@ interface Cube {
   orientation: Quaternion;
   color: string;
   flash: number;
+  /** Gelatin deformation of the clump this cube belongs to. */
+  bend?: (point: Point) => Point;
+}
+
+/** World corners of one cube face, deformed when the clump is gelatin. */
+function cornersOf(cube: Cube, corners: readonly Point[]): Point[] {
+  return corners.map((corner) => {
+    const [x, y, z] = rotate(cube.orientation, corner[0] / 2, corner[1] / 2, corner[2] / 2);
+    const point: Point = [cube.center[0] + x, cube.center[1] + y, cube.center[2] + z];
+    return cube.bend ? cube.bend(point) : point;
+  });
+}
+
+/** Squash and sway after each landing; the wave takes time to climb. */
+function gelatin({ landings, jelly }: VoxelResult, simSec: number, cx: number, cz: number, tall: number): (point: Point) => Point {
+  const recent = landings.filter(({ timeSec }) => timeSec <= simSec && simSec - timeSec < 1.9);
+  return ([x, y, z]) => {
+    const climb = y / tall;
+    let squash = 0;
+    let [swayX, swayZ] = [0, 0];
+    for (const landing of recent) {
+      const age = simSec - landing.timeSec - climb * 0.09;
+      if (age <= 0) continue;
+      const fade = Math.exp(-age * 3) * landing.strength * jelly;
+      squash += fade * 0.3 * Math.sin(age * 19);
+      const sway = fade * climb * climb * tall * 0.24 * Math.sin(age * 14);
+      swayX += landing.x * sway;
+      swayZ += landing.z * sway;
+    }
+    const lean = clamp(squash, -0.35, 0.35);
+    // Gelatin keeps its volume: what it loses in height it gains in width.
+    const wide = 1 + lean * 0.55 * (1.25 - climb * 0.5);
+    return [cx + (x - cx) * wide + swayX, y * (1 - lean), cz + (z - cz) * wide + swayZ];
+  };
 }
 
 function drawShadows(ctx: Ctx, view: View, cubes: readonly Cube[]): void {
@@ -110,10 +145,9 @@ function drawShadows(ctx: Ctx, view: View, cubes: readonly Cube[]): void {
     for (const face of FACES) {
       if (dot(rotate(cube.orientation, ...face.normal), LIGHT) >= 0) continue;
       // Lit faces share a winding, so one nonzero fill merges every shadow.
-      polygon(ctx, view, face.corners.map((corner): Point => {
-        const [x, y, z] = rotate(cube.orientation, corner[0] / 2, corner[1] / 2, corner[2] / 2);
-        const drop = Math.max(0, cube.center[1] + y) / -LIGHT[1];
-        return [cube.center[0] + x + LIGHT[0] * drop, 0, cube.center[2] + z + LIGHT[2] * drop];
+      polygon(ctx, view, cornersOf(cube, face.corners).map(([x, y, z]): Point => {
+        const drop = Math.max(0, y) / -LIGHT[1];
+        return [x + LIGHT[0] * drop, 0, z + LIGHT[2] * drop];
       }));
     }
   }
@@ -132,7 +166,7 @@ function shaded(color: string, light: number): string {
   return result;
 }
 
-function drawCubes(ctx: Ctx, view: View, cubes: readonly Cube[]): void {
+function drawCubes(ctx: Ctx, view: View, cubes: readonly Cube[], jelly: number): void {
   const ordered = cubes
     .map((cube) => ({ cube, screen: project(view, cube.center) }))
     .filter(({ screen }) => screen.depth > NEAR + 1 && screen.x > -160 && screen.x < 1240 && screen.y > -160 && screen.y < 2080)
@@ -145,16 +179,27 @@ function drawCubes(ctx: Ctx, view: View, cubes: readonly Cube[]): void {
       if (dot(normal, toEye) <= 0.5) continue;
       const light = 0.45 + 0.55 * Math.max(0, -dot(normal, LIGHT));
       const color = shaded(cube.flash > 0 ? mix(cube.color, "#ffffff", cube.flash * 0.7) : cube.color, light);
+      const corners = cornersOf(cube, face.corners);
       ctx.fillStyle = color;
-      ctx.strokeStyle = shaded(cube.color, light * 0.86);
-      ctx.lineWidth = 1.2;
+      // Gelatin has soft, seamless edges and a wet highlight.
+      ctx.strokeStyle = jelly > 0 ? color : shaded(cube.color, light * 0.86);
+      ctx.lineWidth = 1.2 + jelly * 4;
       ctx.beginPath();
-      polygon(ctx, view, face.corners.map((corner): Point => {
-        const [x, y, z] = rotate(cube.orientation, corner[0] / 2, corner[1] / 2, corner[2] / 2);
-        return [cube.center[0] + x, cube.center[1] + y, cube.center[2] + z];
-      }));
+      polygon(ctx, view, corners);
       ctx.fill();
       ctx.stroke();
+      if (jelly <= 0) continue;
+      const middle = corners.reduce<Point>((sum, corner) => [sum[0] + corner[0] / 4, sum[1] + corner[1] / 4, sum[2] + corner[2] / 4], [0, 0, 0]);
+      const inset = (amount: number, lift: number): Point[] =>
+        corners.map((corner): Point => [lerp(middle[0], corner[0], amount), lerp(middle[1], corner[1], amount) + lift, lerp(middle[2], corner[2], amount)]);
+      ctx.fillStyle = `rgba(255,255,255,${0.17 * jelly * light})`;
+      ctx.beginPath();
+      polygon(ctx, view, inset(0.66, 0));
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * jelly * light * light})`;
+      ctx.beginPath();
+      polygon(ctx, view, inset(0.2, normal[1] > 0.5 ? 0 : 0.2));
+      ctx.fill();
     }
   }
 }
@@ -165,12 +210,18 @@ export function drawVoxelWorld({ ctx, result, simSec }: Scene<VoxelResult>): voi
   const orientation = blend([channel(3), channel(4), channel(5), channel(6)], [1, 0, 0, 0], 0);
   const built = clamp(simSec / result.buildSec, 0, 1);
   const finale = easeInOutCubic(progress(simSec, result.buildSec - 0.6, result.decidedSec + 0.4));
-  const target: Point = [cx, lerp(height * 0.7, 8.5, finale), cz];
+  // Until the body fills out, its cubes sit far from the creature's center.
+  const weights = result.pieces.map((piece) => smoothstep(progress(simSec, piece.joinSec, piece.joinSec + 0.7)));
+  const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+  const mean = (axis: "x" | "y" | "z"): number => result.pieces.reduce((sum, piece, i) => sum + piece[axis] * (weights[i] ?? 0), 0) / total;
+  const [offsetX, , offsetZ] = rotate(orientation, mean("x"), mean("y"), mean("z"));
+  const target: Point = [cx + offsetX * (1 - finale), lerp(height * 0.7, 8.5, finale), cz + offsetZ * (1 - finale)];
   // The orbit ends in front of the creature, which faces +z.
   const azimuth = lerp(-2.6 + simSec * 0.055, 0.42 - 0.3 * progress(simSec, result.decidedSec, result.durationSec), finale);
   const view = lookAt(target, azimuth, lerp(0.62, 0.33, finale), lerp(26 + 24 * smoothstep(built), 46, finale));
   drawFloor(ctx, view, target);
 
+  const bend = result.jelly > 0 ? gelatin(result, simSec, cx, cz, Math.max(1, height * 2)) : undefined;
   const cubes: Cube[] = result.pieces.map((piece) => {
     const age = simSec - piece.joinSec;
     const rest: Point = [piece.restX, 0.5, piece.restZ];
@@ -183,11 +234,12 @@ export function drawVoxelWorld({ ctx, result, simSec }: Scene<VoxelResult>): voi
       orientation: t < 1 ? blend(flat, orientation, t) : orientation,
       color: piece.color,
       flash: 1 - progress(age, 0, 0.25),
+      ...(bend && { bend }),
     };
   });
   const near = cubes.filter((cube) => (cube.center[0] - cx) ** 2 + (cube.center[2] - cz) ** 2 < 75 * 75);
   drawShadows(ctx, view, near);
-  drawCubes(ctx, view, near);
+  drawCubes(ctx, view, near, result.jelly);
 }
 
 export function drawVoxelHud({ ctx, result, skin, simSec, phase }: Scene<VoxelResult>): void {

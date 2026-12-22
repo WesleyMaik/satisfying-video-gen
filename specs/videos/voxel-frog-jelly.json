@@ -1,0 +1,10 @@
+{
+  "id": "voxel-frog-jelly",
+  "format": "voxel",
+  "skin": "voxel-yard",
+  "seed": "voxel-0",
+  "params": {
+    "creature": "frog",
+    "jelly": 1
+  }
+}

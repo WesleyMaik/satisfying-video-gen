@@ -13,3 +13,11 @@
 ## Good seed
 
 None; choose the animal with `params.creature`.
+
+## Options
+
+- `gridLocked` (default true): tumbles in quarter turns, every cube on the
+  floor grid, and rolls home so it ends upright. False rolls along a curve in
+  any direction, like the reference.
+- `jelly` (0 to 1, default 0): gelatin look with squash, sway and highlights.
+  See `specs/videos/voxel-frog-jelly.json`.
