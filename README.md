@@ -20,8 +20,16 @@ and `ffmpeg` on the path.
 3. `npm run cli -- sheet <id>` writes a contact sheet to `out/sheets/`.
 4. `npm run cli -- render <id>` renders and checks the video.
 
-`npm run studio` previews in the browser. `npm run cli -- render --all`
+`npm run studio` opens the composition in Remotion Studio. `npm run cli -- render --all`
 renders everything.
+
+## Studio
+
+`npm run app` opens a local editor at http://localhost:5273: create a video,
+find seeds, change parameters, text, skin and sound, upload characters and
+sound effects, preview with audio and render. It reads and writes the same
+`specs/videos/` and `skins/` files as the CLI. A video that cannot be published
+yet (no ending, or outside 30 to 60 seconds) stays in `out/.studio/drafts/`.
 
 ## Formats
 

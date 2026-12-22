@@ -13,6 +13,7 @@ A video is a JSON spec: `format + skin + seed`. Everything else is derived.
 | New look, characters or sounds | `skins/<id>.json`, `assets/` | `docs/skins.md` |
 | Hook, zoom, freeze, slow motion | a format's `direct()` | `docs/direction.md` |
 | Music bed, effect or meme sound | `packages/audio` | `docs/audio.md` |
+| Local editor (`npm run app`) | `apps/studio-web`, `apps/studio-server` | `README.md` |
 | New game | `packages/formats/src/<id>/` | `docs/architecture.md` |
 | Fidelity to a reference | `specs/formats/<id>.md` | `docs/references.md` |
 
@@ -24,6 +25,10 @@ npm run cli -- sheet <spec> --frames 18   # look at frames without rendering
 npm run cli -- render <spec>              # out/videos/<date>_<time>/<id>.mp4 + .txt, then QA
 npm test && npm run typecheck
 ```
+
+`npm run app` opens the Studio, a local editor of the same spec and skin files.
+Its parameter forms come from each format's Zod schema, so a new parameter needs
+no Studio change.
 
 `npm run cli` lists every command. Look at the sheet before any render, and
 next to the reference sheet in `references/` when fidelity is the question.
