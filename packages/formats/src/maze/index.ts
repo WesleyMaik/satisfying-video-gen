@@ -1,6 +1,7 @@
 import { decisiveBeat, follow, glimpse } from "../beats";
 import { defineFormat } from "../contract";
 import { drawMazeHud, drawMazeWorld, MAZE_ASSETS } from "./scene";
+import { WATER_FRAMES } from "./water";
 import { BOARD, mazeParamsSchema, simulateMaze, TILE, type MazeParams, type MazeResult } from "./simulate";
 
 const eliminations = (result: MazeResult) =>
@@ -42,7 +43,7 @@ export const maze = defineFormat<MazeParams, MazeResult>({
     };
   },
 
-  assets: () => MAZE_ASSETS,
+  assets: ({ waterLook }) => (waterLook === "textured" ? [...MAZE_ASSETS, WATER_FRAMES] : MAZE_ASSETS),
   drawWorld: drawMazeWorld,
   drawHud: drawMazeHud,
   describe: (_, skin) => ({

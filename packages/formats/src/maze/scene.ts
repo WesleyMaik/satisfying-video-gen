@@ -1,13 +1,13 @@
 import { easeOutBack, easeOutCubic, progress, vectorLength } from "@sve/core";
-import { createLayer, darken, drawPopText, drawShards, drawText, lighten, roundedRect, type Ctx, type SpriteBank } from "@sve/render";
+import { createLayer, darken, drawPopText, drawShards, drawShockwave, drawText, lighten, roundedRect, type Ctx, type SpriteBank } from "@sve/render";
 import type { Faction, Theme } from "@sve/skins";
 import { recentEvents } from "../beats";
 import type { Scene } from "../contract";
 import { drawHandle, drawTitle, drawWinner } from "../overlays";
 import type { Course } from "./map";
 import { BOARD, RACER, TILE, tileCenter, type MazeResult } from "./simulate";
+import { drawWater, WATER_FRAMES } from "./water";
 
-const WATER = "#0b1cf5";
 export const KNIFE_SPRITE = "emoji/kitchen-knife.svg";
 const LAUGH_SPRITE = "emoji/face-with-tears-of-joy.svg";
 export const MAZE_ASSETS = [KNIFE_SPRITE, LAUGH_SPRITE];
@@ -131,22 +131,7 @@ export function drawMazeWorld({ ctx, result, skin, sprites, simSec }: Scene<Maze
   });
 
   const level = result.water.sample(simSec, 0);
-  ctx.fillStyle = WATER;
-  course.distance.forEach((distance, tile) => {
-    if (distance < 0 || distance > level + 1) return;
-    const x = BOARD.x + (tile % course.columns) * TILE;
-    const y = BOARD.y + Math.floor(tile / course.columns) * TILE;
-    const wet = Math.min(1, level + 1 - distance);
-    ctx.globalAlpha = wet;
-    ctx.fillRect(x, y, TILE + 0.7, TILE + 0.7);
-    if (wet < 1) {
-      ctx.globalAlpha = 0.7 * (1 - wet);
-      ctx.fillStyle = "#8fb4ff";
-      ctx.fillRect(x, y, TILE + 0.7, TILE + 0.7);
-      ctx.fillStyle = WATER;
-    }
-  });
-  ctx.globalAlpha = 1;
+  drawWater(ctx, course, level, simSec, result.waterLook === "textured" ? sprites.image(WATER_FRAMES) : undefined);
   ctx.drawImage(wallsOf(course, skin.theme), BOARD.x, BOARD.y);
 
   const spot = tileCenter(course, course.knife);
@@ -180,6 +165,9 @@ export function drawMazeWorld({ ctx, result, skin, sprites, simSec }: Scene<Maze
     const color = skin.factions[event.actor ?? event.target ?? 0]?.color ?? "#ffffff";
     if (event.type === "bounce") drawShards(ctx, event.x ?? 0, event.y ?? 0, ageSec, { count: 4, size: 13, speed: 240, gravity: 300, lifeSec: 0.45, colors: [color], seed: index });
     if (event.type === "eliminate") drawShards(ctx, event.x ?? 0, event.y ?? 0, ageSec, { count: 34, size: 24, speed: 1000, gravity: 900, lifeSec: 0.6, colors: [skin.factions[event.target ?? 0]?.color ?? color, "#ffffff"], seed: index });
+    if (event.type === "eliminate" && event.actor === undefined) {
+      for (const delay of [0, 0.12, 0.24]) drawShockwave(ctx, event.x ?? 0, event.y ?? 0, 130, "#d9f6ff", (ageSec - delay) / 0.4, 6);
+    }
   }
 }
 

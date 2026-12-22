@@ -11,6 +11,8 @@ export const mazeParamsSchema = z.object({
   /** Seconds the water needs to reach the knife room. */
   floodSec: z.number().positive().default(33),
   maxSec: z.number().positive().default(62),
+  /** `textured` animates the water sheet in `assets/objects`; `flat` is one color. */
+  waterLook: z.enum(["textured", "flat"]).default("textured"),
 });
 export type MazeParams = z.infer<typeof mazeParamsSchema>;
 
@@ -36,6 +38,7 @@ export interface MazeResult extends SimulationResult {
   racers: Recording;
   /** Tiles flooded so far, measured in walking distance. */
   water: Recording;
+  waterLook: MazeParams["waterLook"];
   outSec: number[];
   knives: Knife[];
 }
@@ -178,6 +181,7 @@ export function simulateMaze(params: MazeParams, seed: string, skin: Skin): Maze
     course,
     racers: recording,
     water,
+    waterLook: params.waterLook,
     outSec,
     knives,
   };

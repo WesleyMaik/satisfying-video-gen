@@ -13,3 +13,9 @@
 ## Good seed
 
 Eliminations are spread out and the end is a knife fight.
+
+## Options
+
+- `waterLook` (`textured` or `flat`, default `textured`): animated water with
+  depth, light bands and foam, or one plain color. The texture comes from
+  `assets/objects/water-frames.png`; see its license note in `assets/README.md`.
