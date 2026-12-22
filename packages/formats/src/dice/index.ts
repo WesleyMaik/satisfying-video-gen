@@ -6,6 +6,9 @@ import { defineFormat, type Scene, type SimulationResult } from "../contract";
 import { drawHandle, drawTitle } from "../overlays";
 
 const paramsSchema = z.object({
+  /** Board size; fewer dice make the puzzle easier. */
+  columns: z.number().int().min(3).max(8).default(6),
+  rows: z.number().int().min(3).max(10).default(6),
   /** Seconds between rolls. */
   rollSec: z.number().positive().default(0.95),
   rolls: z.number().int().min(18).max(70).default(38),
@@ -15,11 +18,32 @@ const paramsSchema = z.object({
 type DiceParams = z.infer<typeof paramsSchema>;
 
 /** Off-center on purpose: the app's buttons cover the right edge. */
-const GRID = { columns: 8, rows: 10, x: 150, y: 690, gap: 99, size: 64 };
+const AREA = { left: 102, top: 641, width: 792, height: 990 };
+
+interface Grid {
+  columns: number;
+  rows: number;
+  /** Center of the first die. */
+  x: number;
+  y: number;
+  gap: number;
+}
+
+/** Largest square cells that fit the area; a small board means big dice. */
+function layGrid(columns: number, rows: number): Grid {
+  const gap = Math.min(AREA.width / columns, AREA.height / rows, 170);
+  return {
+    columns, rows, gap,
+    x: AREA.left + (AREA.width - gap * (columns - 1)) / 2,
+    y: AREA.top + (AREA.height - gap * (rows - 1)) / 2,
+  };
+}
+
 const FLIP_SEC = 0.32;
 const REVEAL_SEC = 3;
 
 interface DiceResult extends SimulationResult {
+  grid: Grid;
   /** Face per roll and die. */
   faces: number[][];
   target: number;
@@ -27,13 +51,15 @@ interface DiceResult extends SimulationResult {
   revealSec: number;
 }
 
-const nameOf = (die: number): string => `${String.fromCharCode(65 + (die % GRID.columns))}${Math.floor(die / GRID.columns) + 1}`;
-const centerOf = (die: number) => ({ x: GRID.x + (die % GRID.columns) * GRID.gap, y: GRID.y + Math.floor(die / GRID.columns) * GRID.gap });
+const letter = (column: number): string => String.fromCharCode(65 + column);
+const nameOf = ({ columns }: Grid, die: number): string => `${letter(die % columns)}${Math.floor(die / columns) + 1}`;
+const centerOf = ({ columns, x, y, gap }: Grid, die: number) => ({ x: x + (die % columns) * gap, y: y + Math.floor(die / columns) * gap });
 const nextDown = (face: number): number => (face === 1 ? 6 : face - 1);
 
 function simulateDice(params: DiceParams, seed: string): DiceResult {
   const rng = createRng(seed);
-  const total = GRID.columns * GRID.rows;
+  const grid = layGrid(params.columns, params.rows);
+  const total = params.columns * params.rows;
   const target = rng.int(0, total - 1);
   const faces: number[][] = [Array.from({ length: total }, () => rng.int(1, 6))];
   const streaks = Array.from({ length: total }, () => 0);
@@ -55,14 +81,14 @@ function simulateDice(params: DiceParams, seed: string): DiceResult {
     const timeSec = (index + 1) * params.rollSec;
     return [0, 0.035, 0.08].map((delay, i): SimEvent => ({ timeSec: timeSec + delay, type: "tick", x: 200 + i * 340, intensity: 0.9 - i * 0.2, actor: i }));
   });
-  if (params.reveal) events.push({ timeSec: revealSec, type: "reveal", ...centerOf(target), intensity: 1 });
+  if (params.reveal) events.push({ timeSec: revealSec, type: "reveal", ...centerOf(grid, target), intensity: 1 });
   return {
     durationSec: revealSec + (params.reveal ? REVEAL_SEC : 0),
     decidedSec: revealSec,
     events,
     winner: null,
-    stats: { answer: nameOf(target) },
-    faces, target, rollSec: params.rollSec, revealSec,
+    stats: { answer: nameOf(grid, target) },
+    grid, faces, target, rollSec: params.rollSec, revealSec,
   };
 }
 
@@ -96,41 +122,43 @@ function drawDie(ctx: Ctx, x: number, y: number, size: number, face: number, squ
 
 function drawWorld({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
   const { theme } = skin;
+  const { grid } = result;
+  const cell = grid.gap * 0.91;
   const roll = Math.min(result.faces.length - 1, Math.floor(simSec / result.rollSec));
   const age = simSec - roll * result.rollSec;
   const revealed = simSec >= result.revealSec && result.durationSec > result.revealSec;
-  for (let column = 0; column < GRID.columns; column += 1) {
-    drawText(ctx, String.fromCharCode(65 + column), GRID.x + column * GRID.gap, GRID.y - 76, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
+  for (let column = 0; column < grid.columns; column += 1) {
+    drawText(ctx, letter(column), grid.x + column * grid.gap, grid.y - grid.gap / 2 - 27, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
   }
-  for (let row = 0; row < GRID.rows; row += 1) {
-    drawText(ctx, String(row + 1), GRID.x - 82, GRID.y + row * GRID.gap, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
+  for (let row = 0; row < grid.rows; row += 1) {
+    drawText(ctx, String(row + 1), grid.x - grid.gap / 2 - 33, grid.y + row * grid.gap, { font: theme.font, size: 34, color: withAlpha(theme.text, 0.85) });
   }
-  const total = GRID.columns * GRID.rows;
+  const total = grid.columns * grid.rows;
   for (let die = 0; die < total; die += 1) {
-    const { x, y } = centerOf(die);
+    const { x, y } = centerOf(grid, die);
     // The roll ripples diagonally, so the board reads as one wave.
-    const delay = ((die % GRID.columns) + Math.floor(die / GRID.columns)) * 0.007;
+    const delay = ((die % grid.columns) + Math.floor(die / grid.columns)) * 0.007;
     const t = roll === 0 ? 1 : progress(age, delay, delay + FLIP_SEC);
     const face = (t < 0.5 ? result.faces[roll - 1] : result.faces[roll])?.[die] ?? 1;
     ctx.save();
     if (revealed && die !== result.target) ctx.globalAlpha = 1 - 0.8 * progress(simSec, result.revealSec, result.revealSec + 0.4);
-    roundedRect(ctx, x - 45, y - 45, 90, 90, 16);
+    roundedRect(ctx, x - cell / 2, y - cell / 2, cell, cell, cell * 0.18);
     ctx.fillStyle = theme.arena;
     ctx.fill();
     ctx.strokeStyle = darken(theme.arena, 0.3);
     ctx.lineWidth = 3;
     ctx.stroke();
     const lift = Math.sin(t * Math.PI);
-    drawDie(ctx, x, y - lift * 10, GRID.size * (1 + lift * 0.16), face, deterministicSinCos(easeOutCubic(t) * Math.PI).cos);
+    drawDie(ctx, x, y - lift * 10, grid.gap * 0.65 * (1 + lift * 0.16), face, deterministicSinCos(easeOutCubic(t) * Math.PI).cos);
     ctx.restore();
   }
   if (revealed) {
-    const { x, y } = centerOf(result.target);
+    const { x, y } = centerOf(grid, result.target);
     const pop = easeOutBack(progress(simSec, result.revealSec + 0.2, result.revealSec + 0.6));
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 9;
     ctx.beginPath();
-    ctx.arc(x, y, 64 * pop, 0, Math.PI * 2);
+    ctx.arc(x, y, grid.gap * 0.65 * pop, 0, Math.PI * 2);
     ctx.stroke();
   }
 }
@@ -138,19 +166,21 @@ function drawWorld({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
 function drawHud({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
   drawTitle(ctx, skin, { titleY: 372, titleSize: 70, subtitleY: 460, subtitleSize: 40 });
   const { theme } = skin;
-  const width = GRID.gap * GRID.columns;
-  roundedRect(ctx, GRID.x - 48, 545, width, 10, 5);
+  roundedRect(ctx, AREA.left, 545, AREA.width, 10, 5);
   ctx.fillStyle = withAlpha(theme.text, 0.12);
   ctx.fill();
-  roundedRect(ctx, GRID.x - 48, 545, width * (1 - progress(simSec, 0, result.revealSec)), 10, 5);
+  roundedRect(ctx, AREA.left, 545, AREA.width * (1 - progress(simSec, 0, result.revealSec)), 10, 5);
   ctx.fillStyle = theme.accent;
   ctx.fill();
   drawHandle(ctx, skin, 1690);
 
-  const row = Math.floor(result.target / GRID.columns);
+  const { grid } = result;
+  const row = Math.floor(result.target / grid.columns);
+  const column = result.target % grid.columns;
+  const [middleColumn, middleRow] = [Math.ceil(grid.columns / 2), Math.ceil(grid.rows / 2)];
   const hints = [
-    { atSec: result.revealSec * 0.42, text: `HINT: it's in the *${result.target % GRID.columns < 4 ? "LEFT" : "RIGHT"}* half` },
-    { atSec: result.revealSec * 0.72, text: `HINT: rows *${row < 5 ? "1 to 5" : "6 to 10"}*` },
+    { atSec: result.revealSec * 0.42, text: `HINT: columns *${column < middleColumn ? `A to ${letter(middleColumn - 1)}` : `${letter(middleColumn)} to ${letter(grid.columns - 1)}`}*` },
+    { atSec: result.revealSec * 0.72, text: `HINT: rows *${row < middleRow ? `1 to ${middleRow}` : `${middleRow + 1} to ${grid.rows}`}*` },
   ];
   for (const hint of hints) {
     const alpha = envelope(simSec, hint.atSec, hint.atSec + 3.2, 0.25, 0.4);
@@ -162,7 +192,7 @@ function drawHud({ ctx, result, skin, simSec }: Scene<DiceResult>): void {
   }
 }
 
-/** Observation puzzle: one die of eighty secretly counts down. */
+/** Observation puzzle: one die of the board secretly counts down. */
 export const dice = defineFormat<DiceParams, DiceResult>({
   id: "dice",
   name: "Counting-down die",
@@ -174,14 +204,14 @@ export const dice = defineFormat<DiceParams, DiceResult>({
   score: () => 0,
   direct: (result) => ({
     beats: result.durationSec > result.revealSec
-      ? [{ fromSec: result.revealSec, toSec: result.durationSec, zoom: 1.6, focus: fixed(centerOf(result.target).x, centerOf(result.target).y), caption: { text: `IT WAS *${nameOf(result.target)}*` } }]
+      ? [{ fromSec: result.revealSec, toSec: result.durationSec, zoom: 1.6, focus: fixed(centerOf(result.grid, result.target).x, centerOf(result.grid, result.target).y), caption: { text: `IT WAS *${nameOf(result.grid, result.target)}*` } }]
       : [],
   }),
   drawWorld,
   drawHud,
-  describe: () => ({
+  describe: (result) => ({
     title: "Which die is counting down?",
-    description: "One of these 80 dice only ever counts down. Comment the spot, like C7.",
+    description: `One of these ${result.grid.columns * result.grid.rows} dice only ever counts down. Comment the spot, like C4.`,
     hashtags: ["#puzzle", "#brainteaser", "#dice", "#shorts"],
   }),
 });
