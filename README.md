@@ -70,7 +70,7 @@ A video is `format + skin + seed`: the game, how it looks and sounds, and which 
 - **Finds the exciting run**: seed mining plays dozens of runs in seconds and ranks them by drama.
 - **Choose who wins, if you want**: ask for a winner and the search lists only runs that contender wins.
 - **Looks as data**: characters, flags, emoji, your own images, colors, fonts and text live in a skin that many videos can share.
-- **Sound that follows the action**: effects, music and mastering are synthesized from the events. Use your own recordings, give each evolution its own sound and set its pitch.
+- **Sound that follows the action**: effects, music and mastering are synthesized from the events. Use your own recordings and songs, give each evolution its own sound and set its pitch.
 - **Ready to post**: an MP4 at about -14 LUFS, a delivery check, and a `.txt` with title, description and hashtags.
 - **Reproducible**: the same file always gives the same video.
 
@@ -99,7 +99,7 @@ The inspector shows only what changes the chosen game. The Studio reads and writ
 | Equal balls merge up a ladder | A character evolves in a flask | An egg adds two springs per round trip | Colors pour into a flag to guess |
 | **`dice`** | **`maze`** | **`grove`** | **`voxel`** |
 | <img src="docs/images/format-dice.jpg" width="170" alt="Counting-down die"> | <img src="docs/images/format-maze.jpg" width="170" alt="Flooded maze"> | <img src="docs/images/format-grove.jpg" width="170" alt="Musical grove"> | <img src="docs/images/format-voxel.jpg" width="170" alt="Voxel roll-up"> |
-| One die in the grid counts down | Racers flee a flood toward a knife | A pendulum plays a tune and grows an island | A rolling clump of cubes becomes an animal |
+| One die in the grid counts down | Racers flee a flood toward a knife | A pendulum plays a tune, or your song, and grows an island | A rolling clump of cubes becomes an animal |
 
 A winner can be chosen in `territory`, `swarm`, `strings`, `maze` and `mathrace`. In `mathrace` the formulas decide most of it, so some of them may never win.
 
