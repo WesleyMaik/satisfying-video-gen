@@ -2,7 +2,8 @@
 
 A skin is one JSON file in `skins/`: contestants, colors, text and sound.
 Any format accepts any skin with a supported number of factions
-(`npm run cli -- formats`).
+(`npm run cli -- formats`). Formats draw only part of a skin: each one lists it in
+`uses`, and the Studio, which calls a skin a "look", hides the rest.
 
 ```json
 {
@@ -28,7 +29,7 @@ Render it with a spec that names it, for example
 | `ball` | none | glossy ball in the faction color |
 | `emoji` | `name` | file in `assets/emoji` |
 | `flag` | `code` | file in `assets/flags` |
-| `image` | `src`, `license`, `source` | any SVG or PNG under `assets/`; square, transparent |
+| `image` | `src` | any SVG or PNG under `assets/`; square, transparent; `license` and `source` are optional notes |
 
 `eyes` adds expressive eyes to any sprite. The maze format draws its own.
 
@@ -41,7 +42,8 @@ Artwork of a real anime, brand or person stays your decision and risk: keep
 `requiresRightsReview: true`, which prints a warning on every render.
 
 For `evolve`, replace the seven sprites of `hero-forms` in a copy of the skin and
-list your recordings in `audio.voices`.
+list your recordings in `audio.voices`: one per form, in order, `null` where the
+merge sound should play. The first form is never merged into, so it stays silent.
 
 ## Text and handle
 

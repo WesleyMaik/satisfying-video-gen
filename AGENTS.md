@@ -28,7 +28,8 @@ npm test && npm run typecheck
 
 `npm run app` opens the Studio, a local editor of the same spec and skin files.
 Its parameter forms come from each format's Zod schema, so a new parameter needs
-no Studio change.
+no Studio change: name it with `.meta({ title, description })` and use `choice()`
+for a closed list, which becomes a picker with names and pictures.
 
 `npm run cli` lists every command. Look at the sheet before any render, and
 next to the reference sheet in `references/` when fidelity is the question.
@@ -48,8 +49,7 @@ next to the reference sheet in `references/` when fidelity is the question.
 5. **Direction is data.** Formats return beats; only `packages/director` moves
    time or the camera.
 6. **Rights.** No third-party music. Real people, brands or recognizable
-   characters need `requiresRightsReview: true`, and image sprites need
-   `license` and `source`.
+   characters need `requiresRightsReview: true`.
 7. **Sound follows events.** Never place a sound by hand on the video clock.
 8. **Generated files stay out of git**: `out/`, `references/`.
 
