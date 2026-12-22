@@ -42,8 +42,9 @@ next to the reference sheet in `references/` when fidelity is the question.
    `vectorLength` from `@sve/core`; `Math.sin`, `Math.cos`, `Math.hypot`,
    `**` with fractions, `Math.random` and `Date` may differ between Node and Chromium. They are
    fine in drawing code, except `Math.random` and `Date`.
-3. **Never fake an outcome.** Drama comes from mining seeds and tuning
-   parameters. The hook shows a real moment of the same run.
+3. **Engagement first, within the rules of the game.** This is entertainment:
+   the outcome may be steered (`mine --winner`, parameters) for a better hook,
+   as long as the simulation still makes sense to a viewer.
 4. **The reference wins.** Match its mechanic, layout and pacing before adding
    style. Do not invent minigames that viewers cannot read in two seconds.
 5. **Direction is data.** Formats return beats; only `packages/director` moves
