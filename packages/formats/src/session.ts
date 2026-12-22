@@ -50,7 +50,15 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
   format: FormatDefinition<TParams, TResult>,
 ): FormatHandle {
   const defaultClock = format.clock?.style ?? "none";
-  const prepare = ({ params, seed, coldOpen, clock }: RunOptions, skin: Skin) => {
+  let lastOpened: { key: string; result: TResult } | undefined;
+  /** Text and colors never reach a simulation, so an editor reopens the same run while they change. */
+  const simulateOnce: typeof format.simulate = (params, seed, skin) => {
+    const key = JSON.stringify([params, seed, skin.factions]);
+    if (lastOpened?.key !== key) lastOpened = { key, result: format.simulate(params, seed, skin) };
+    return lastOpened.result;
+  };
+
+  const prepare = ({ params, seed, coldOpen, clock }: RunOptions, skin: Skin, simulate = format.simulate) => {
     const count = skin.factions.length;
     if (count < format.factions.min || count > format.factions.max) {
       throw new Error(
@@ -58,7 +66,7 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
       );
     }
     const parsed = format.paramsSchema.parse(params);
-    const result = format.simulate(parsed, seed, skin);
+    const result = simulate(parsed, seed, skin);
     const direction = format.direct(result, skin);
     if (!coldOpen) delete direction.coldOpen;
     const clockStyle = clock ?? defaultClock;
@@ -79,7 +87,7 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
       return { seed: run.seed, score: format.score(result), videoSec: timeline.durationSec, stats: result.stats };
     },
     open(run, skin) {
-      const { parsed, result, events, clockStyle, direction, timeline } = prepare(run, skin);
+      const { parsed, result, events, clockStyle, direction, timeline } = prepare(run, skin, simulateOnce);
       return {
         result,
         events,
