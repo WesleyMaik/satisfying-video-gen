@@ -65,7 +65,7 @@ function RenderCard({ task }: { task: RenderTask }) {
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {task.videoId}
-          <span className="ml-1.5 text-xs font-normal text-muted-foreground">{task.draft ? "draft, 30 fps" : "60 fps"}</span>
+          <span className="ml-1.5 text-xs font-normal text-muted-foreground">{task.draft ? "quick, 30 fps" : "60 fps"}</span>
         </span>
         <span className={cn("text-[0.7rem] font-semibold", task.status === "done" && "text-success", task.status === "failed" && "text-destructive", isActive(task) && "text-primary")}>
           {STATUS_LABEL[task.status]}

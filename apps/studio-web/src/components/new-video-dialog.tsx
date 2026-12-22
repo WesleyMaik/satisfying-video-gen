@@ -8,18 +8,19 @@ import { api, messageOf, type LibraryData } from "../lib/api";
 import { freeName, parseDocument, publishProblem, slugOf } from "../lib/document";
 import { mineSeeds } from "../lib/engine";
 import { asObject } from "../lib/json";
-import { factionCount, factionRange, fitsFormat } from "../lib/skins";
+import { castRange, looksFor } from "../lib/skins";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { OptionCardGroup } from "../ui/option-card";
 import { Spinner } from "../ui/spinner";
 import { toast } from "../ui/toast";
-import { Notice, SelectControl, TextControl } from "./controls";
+import { ControlRow, Notice, TextControl } from "./controls";
+import { LookPicture } from "./look-picture";
+import { OptionPicker } from "./option-picker";
+import { FormatThumbnail } from "./thumbnail";
 
 /** Enough to usually find a run that lasts 30 to 60 seconds without a long wait. */
 const FIRST_SEEDS = 12;
-
-const formatOptions = FORMATS.map((format) => ({ value: format.id, label: format.name, hint: factionRange(format) }));
 
 /** Creates a spec whose seed already reaches an ending, then opens it. */
 export function NewVideoDialog({ library }: { library: LibraryData }) {
@@ -34,7 +35,8 @@ export function NewVideoDialog({ library }: { library: LibraryData }) {
   useEffect(() => () => controller.current?.abort(), []);
 
   const format = getFormat(formatId);
-  const skins = library.skins.filter((entry) => entry.error === null && fitsFormat(entry.skin, format));
+  const pictured = format.uses.cast?.fields.includes("sprite") === true;
+  const skins = looksFor(format, library);
   const skin = skins.find(({ id }) => id === skinChoice) ?? skins[0];
   const taken = new Set(library.videos.map(({ id }) => id));
   const suggested = slugOf(title);
@@ -54,7 +56,7 @@ export function NewVideoDialog({ library }: { library: LibraryData }) {
       await mineSeeds(result.parsed, FIRST_SEEDS, (report) => reports.push(report), current.signal);
       const best = rankReports(reports).find((report) => publishProblem(report) === null);
       await api.create({ ...spec, seed: best?.seed ?? spec.seed });
-      if (!best) toast.add({ title: "Created as a draft", description: "None of the first seeds lasts 30 to 60 seconds. Use Find seeds, or change the parameters.", type: "warning" });
+      if (!best) toast.add({ title: "Created as a draft", description: "None of the first runs lasts 30 to 60 seconds. Use “Find a better run”, or change the parameters.", type: "warning" });
       navigate(`/videos/${id}`);
     } catch (cause) {
       if (!current.signal.aborted) setError(messageOf(cause));
@@ -74,10 +76,10 @@ export function NewVideoDialog({ library }: { library: LibraryData }) {
         <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
         New video
       </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-heading">New video</DialogTitle>
-          <DialogDescription>Pick a game and a look. The Studio tries a few seeds and opens the best one.</DialogDescription>
+          <DialogDescription>Pick a game and give it a title. The Studio tries a few runs and opens the best one.</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -86,21 +88,31 @@ export function NewVideoDialog({ library }: { library: LibraryData }) {
             void submit();
           }}
         >
-          <OptionCardGroup label="Format" layout="row" columns={3} options={formatOptions} value={formatId} onValueChange={setFormatId} />
-          <SelectControl
-            label="Skin"
-            value={skin?.id ?? ""}
-            options={skins.map((entry) => ({ value: entry.id, label: `${String(asObject(entry.skin).name)} (${factionCount(entry.skin)})` }))}
-            onChange={setSkinChoice}
-            hint={skins.length === 0 ? "No skin has the right number of factions for this format." : "Only skins with the right number of factions are listed."}
+          <OptionCardGroup
+            label="Game"
+            columns={4}
+            options={FORMATS.map(({ id: value, name, summary }) => ({ value, label: name, hint: summary, thumbnail: () => <FormatThumbnail formatId={value} library={library} /> }))}
+            value={formatId}
+            onValueChange={setFormatId}
           />
-          <TextControl label="Title" value={title} onChange={setTitle} placeholder="Who *survives*?" hint="Shown on screen. Text between *asterisks* takes the accent color." />
+          {skins.length > 1 && (
+            <ControlRow label={pictured ? `Characters and colors (${castRange(format)})` : "Colors"} hint="You can change all of it later.">
+              <OptionPicker
+                label="Look"
+                value={skin?.id}
+                options={skins.map((entry) => ({ value: entry.id, label: String(asObject(entry.skin).name), picture: <LookPicture skin={entry.skin} format={format} /> }))}
+                onChange={setSkinChoice}
+              />
+            </ControlRow>
+          )}
+          {skins.length === 0 && <Notice tone="error">No look has {castRange(format)}, which this game needs.</Notice>}
+          <TextControl label="Title" value={title} onChange={setTitle} placeholder="Who *survives*?" hint="Shown on screen. Text between *asterisks* takes the highlight color." />
           <TextControl label="File name" mono value={id} onChange={setTypedId} hint={taken.has(id) ? <span className="text-destructive">This name is taken.</span> : "Lowercase letters, numbers and dashes."} />
           {error && <Notice tone="error">{error}</Notice>}
           <DialogFooter>
             <Button type="submit" disabled={busy || !skin || !title.trim() || !id || taken.has(id)}>
               {busy && <Spinner />}
-              {busy ? "Trying seeds…" : "Create"}
+              {busy ? "Trying runs…" : "Create"}
             </Button>
           </DialogFooter>
         </form>

@@ -1,15 +1,16 @@
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { asObject, sameJson, type JsonObject } from "../lib/json";
-import { blankOf, stepOf, type Field } from "../lib/schema-form";
+import { nextItem, stepOf, type Field } from "../lib/schema-form";
 import { Button } from "../ui/button";
 import { ControlRow, JsonControl, NumberControl, RemoveButton, ResetButton, SelectControl, SliderControl, SwitchControl, TextControl } from "./controls";
+import { AssetImage, OptionPicker } from "./option-picker";
 
 const AUTO = "";
 
 /** Form for any params schema. It writes only the values that differ from the defaults. */
 export function SchemaForm({ fields, value, onChange }: { fields: readonly Field[]; value: JsonObject; onChange: (value: JsonObject) => void }) {
-  return fields.map((field) => (
+  return fields.filter(({ unusedWith }) => unusedWith === undefined || value[unusedWith] === undefined).map((field) => (
     <FieldControl
       key={field.key}
       field={field}
@@ -30,11 +31,23 @@ function FieldControl({ field, value, onChange }: { field: Field; value: unknown
     case "boolean":
       return <SwitchControl {...row} checked={current === true} onChange={onChange} />;
     case "enum":
+      if (field.options.some(({ image }) => image)) {
+        return (
+          <ControlRow {...row}>
+            <OptionPicker
+              label={field.label}
+              value={typeof current === "string" ? current : undefined}
+              options={field.options.map(({ image, ...option }) => ({ ...option, ...(image ? { picture: <AssetImage path={image} /> } : {}) }))}
+              onChange={onChange}
+            />
+          </ControlRow>
+        );
+      }
       return (
         <SelectControl
           {...row}
           value={typeof current === "string" ? current : AUTO}
-          options={[...(current === undefined ? [{ value: AUTO, label: "Automatic" }] : []), ...field.options.map((option) => ({ value: option, label: option }))]}
+          options={[...(current === undefined ? [{ value: AUTO, label: "Automatic" }] : []), ...field.options]}
           onChange={(next) => onChange(next === AUTO ? undefined : next)}
         />
       );
@@ -81,16 +94,25 @@ function ListControl({ field, row, value, automatic, onChange }: {
   const replace = (index: number, next: unknown): void => onChange(value.map((entry, i) => (i === index ? next : entry)));
   const remove = (index: number): void => {
     const next = value.filter((_, i) => i !== index);
-    onChange(next.length === 0 && field.optional ? undefined : next);
+    onChange(next.length < Math.max(minItems, 1) && field.optional ? undefined : next);
   };
-  // A copy of the last entry is always valid, unlike an empty one.
-  const add = (): void => onChange([...value, value.length > 0 ? structuredClone(value.at(-1)) : blankOf(item)]);
+  // The first press fills the smallest valid list, so the video keeps running.
+  const add = (): void => {
+    const next = [...value];
+    do next.push(nextItem(field, next));
+    while (next.length < minItems);
+    onChange(next);
+  };
+  /** An entry already in the list is not offered twice. */
+  const itemAt = (index: number): Field =>
+    item.kind === "enum" ? { ...item, options: item.options.filter((option) => option.value === value[index] || !value.includes(option.value)) } : item;
+  const picks = item.kind === "enum";
   const grouped = item.kind === "group";
   return (
-    <ControlRow {...row} readout={automatic ? "automatic" : value.length}>
-      <ol className={grouped ? "flex flex-col gap-2" : "grid grid-cols-2 gap-2"}>
+    <ControlRow {...row} readout={automatic ? "Automatic" : value.length}>
+      <ol className={grouped || picks ? "flex flex-col gap-2" : "grid grid-cols-2 gap-2"}>
         {value.map((entry, index) => {
-          const removeButton = <RemoveButton label={`Remove ${row.label} ${index + 1}`} disabled={value.length <= Math.max(minItems, 0) && !(field.optional && value.length === 1)} onClick={() => remove(index)} />;
+          const removeButton = <RemoveButton label={`Remove ${row.label} ${index + 1}`} disabled={value.length <= minItems && !field.optional} onClick={() => remove(index)} />;
           return grouped ? (
             <li key={index} className="flex flex-col gap-3 rounded-xl border border-border bg-surface-1/60 p-2.5">
               <div className="flex items-center justify-between text-xs font-semibold">
@@ -101,7 +123,7 @@ function ListControl({ field, row, value, automatic, onChange }: {
             </li>
           ) : (
             <li key={index} className="flex min-w-0 items-end gap-1 [&>:first-child]:flex-1">
-              <FieldControl field={{ ...item, label: `#${index + 1}` }} value={entry} onChange={(next) => next !== undefined && replace(index, next)} />
+              <FieldControl field={{ ...itemAt(index), label: `#${index + 1}` }} value={entry} onChange={(next) => next !== undefined && replace(index, next)} />
               {removeButton}
             </li>
           );
@@ -109,7 +131,7 @@ function ListControl({ field, row, value, automatic, onChange }: {
       </ol>
       <Button size="xs" variant="outline" className="self-start" disabled={maxItems !== undefined && value.length >= maxItems} onClick={add}>
         <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
-        Add
+        {automatic && picks ? "Choose" : "Add"}
       </Button>
     </ControlRow>
   );

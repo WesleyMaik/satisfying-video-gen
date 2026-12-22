@@ -9,7 +9,7 @@ import { Notice, Section } from "../components/controls";
 import { DeleteVideoDialog } from "../components/delete-video-dialog";
 import { ParamsSection } from "../components/inspector/params-section";
 import { PostSection } from "../components/inspector/post-section";
-import { SkinSection } from "../components/inspector/skin-section";
+import { LookSection } from "../components/inspector/look-section";
 import { SoundSection } from "../components/inspector/sound-section";
 import { TextSection } from "../components/inspector/text-section";
 import { VideoSection } from "../components/inspector/video-section";
@@ -97,9 +97,9 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
   const render = async (draft: boolean): Promise<void> => {
     try {
       await api.render(id, draft);
-      toast.add({ title: draft ? "Draft render queued" : "Render queued", description: "Follow it in Renders." });
+      toast.add({ title: draft ? "Quick render queued" : "Render queued", description: "Follow it in Renders." });
       if (document.skin.requiresRightsReview === true) {
-        toast.add({ title: "Rights review needed", description: "This skin shows a real person, brand or known character. Check the rights before posting.", type: "warning" });
+        toast.add({ title: "Rights review needed", description: "This video shows a real person, brand or known character. Check the rights before posting.", type: "warning" });
       }
     } catch (error) {
       toast.add({ title: "Render failed to start", description: messageOf(error), type: "error" });
@@ -136,7 +136,7 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
                   trigger={<Button size="icon" variant="outline" disabled={rendering} title="Delete video" className="hover:text-destructive" />}
                 />
                 <Button variant="secondary" title={renderBlock ?? "Faster, at 30 fps"} disabled={renderBlock !== null} onClick={() => void render(true)}>
-                  Draft
+                  Quick render
                 </Button>
                 <Button title={renderBlock ?? "Final quality, at 60 fps"} disabled={renderBlock !== null} onClick={() => void render(false)}>
                   <HugeiconsIcon icon={Film01Icon} strokeWidth={2} />
@@ -153,14 +153,14 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
           <>
             <StudioColumnHeader className="gap-1">
               <span className="truncate font-heading text-base font-semibold">{id}</span>
-              <span className="text-xs text-muted-foreground">{video ? `${video.report.videoSec.toFixed(1)}s · ${format?.name ?? "Unknown format"} · ${String(document.spec.skin)}` : "Opening…"}</span>
+              <span className="text-xs text-muted-foreground">{video ? `${video.report.videoSec.toFixed(1)}s · ${format?.name ?? "Unknown format"}` : "Opening…"}</span>
             </StudioColumnHeader>
             <StudioColumnBody className="flex flex-col gap-4">
               <SaveNotices save={save} canDiscard={entry.revision !== null} onReload={onReload} onDiscard={() => void discardDraft()} />
               <VideoSection />
               <TextSection />
               <ParamsSection />
-              <SkinSection />
+              <LookSection />
               <SoundSection />
               <PostSection />
               {entry.outputs.length > 0 && (
@@ -179,7 +179,7 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
               value={mode}
               options={[
                 { value: "video", label: "Video" },
-                { value: "sheet", label: "Sheet" },
+                { value: "sheet", label: "Frames" },
               ]}
               onValueChange={setMode}
             />
@@ -292,7 +292,7 @@ function SaveNotices({ save, canDiscard, onReload, onDiscard }: { save: SaveStat
       </Notice>
     );
   }
-  if (status === "choice") return <Notice tone="warning">Other videos use this skin. Choose in the Skin section who gets the change.</Notice>;
+  if (status === "choice") return <Notice tone="warning">Other videos use these characters or colors. Choose below who gets the change.</Notice>;
   return null;
 }
 

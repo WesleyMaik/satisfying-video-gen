@@ -21,7 +21,7 @@ export function parseDocument(document: VideoDocument): ParseResult {
   const spec = videoSpecSchema.safeParse(document.spec);
   if (!spec.success) return { ok: false, error: z.prettifyError(spec.error) };
   const skin = skinSchema.safeParse(document.skin);
-  if (!skin.success) return { ok: false, error: `Skin:\n${z.prettifyError(skin.error)}` };
+  if (!skin.success) return { ok: false, error: `Characters and colors:\n${z.prettifyError(skin.error)}` };
   try {
     const params = getFormat(spec.data.format).paramsSchema.safeParse(spec.data.params);
     if (!params.success) return { ok: false, error: `Parameters:\n${z.prettifyError(params.error)}` };
@@ -37,7 +37,7 @@ export const runKeyOf = ({ spec, skin }: ParsedDocument): string =>
 
 /** Why a video cannot be published yet; the server applies the same rule. */
 export function publishProblem({ score, videoSec }: SeedReport): string | null {
-  if (!Number.isFinite(score)) return "This seed never reaches an ending.";
+  if (!Number.isFinite(score)) return "This run never reaches an ending.";
   if (videoSec < 30 || videoSec > 60) return `The video lasts ${videoSec.toFixed(1)}s; published videos last 30 to 60s.`;
   return null;
 }

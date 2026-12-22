@@ -1,3 +1,4 @@
+import type { ChoiceOption } from "@sve/formats";
 import { z } from "zod";
 import { isObject, type JsonObject } from "./json";
 
@@ -9,13 +10,15 @@ interface FieldBase {
   fallback?: unknown;
   /** True when the key may stay out of the JSON. */
   optional: boolean;
+  /** Key of a sibling that, once set, makes this one useless. */
+  unusedWith?: string;
 }
 
 /** One control of a generated form. */
 export type Field = FieldBase &
   (
     | { kind: "boolean" }
-    | { kind: "enum"; options: string[] }
+    | { kind: "enum"; options: ChoiceOption[] }
     | { kind: "number"; integer: boolean; min?: number; max?: number; /** `min` itself is not allowed. */ exclusiveMin: boolean }
     | { kind: "text"; minLength?: number; maxLength?: number }
     | { kind: "list"; item: Field; minItems: number; maxItems?: number }
@@ -23,6 +26,8 @@ export type Field = FieldBase &
     /** Anything this generator cannot draw is edited as JSON. */
     | { kind: "json" }
   );
+
+const optionSchema = z.object({ value: z.string(), label: z.string(), image: z.string().optional() });
 
 /** `powerEverySec` becomes `Power every (s)`. */
 export function labelOf(key: string): string {
@@ -44,8 +49,13 @@ function fieldOf(key: string, schema: unknown, required: boolean): Field {
     optional: !required || fallback !== undefined,
     ...(typeof node.description === "string" ? { hint: node.description } : {}),
     ...(fallback !== undefined ? { fallback } : {}),
+    ...(typeof node.unusedWith === "string" ? { unusedWith: node.unusedWith } : {}),
   };
-  if (Array.isArray(node.enum) && node.enum.every((option) => typeof option === "string")) return { ...base, kind: "enum", options: node.enum };
+  if (Array.isArray(node.enum) && node.enum.every((option) => typeof option === "string")) {
+    // `choice()` names its options; a plain enum only has values.
+    const named = z.array(optionSchema).safeParse(node.options);
+    return { ...base, kind: "enum", options: named.success ? (named.data as ChoiceOption[]) : node.enum.map((value: string) => ({ value, label: labelOf(value) })) };
+  }
   switch (node.type) {
     case "boolean":
       return { ...base, kind: "boolean" };
@@ -106,7 +116,7 @@ export function blankOf(field: Field): unknown {
     case "boolean":
       return false;
     case "enum":
-      return field.options[0];
+      return field.options[0]?.value;
     case "number": {
       const min = field.min ?? 0;
       return field.exclusiveMin ? min + 1 : min;
@@ -120,6 +130,12 @@ export function blankOf(field: Field): unknown {
     case "json":
       return null;
   }
+}
+
+/** The next entry of a list: an option not taken yet, else a copy of the last one, which is always valid. */
+export function nextItem({ item }: Extract<Field, { kind: "list" }>, entries: readonly unknown[]): unknown {
+  const unused = item.kind === "enum" ? item.options.find(({ value }) => !entries.includes(value))?.value : undefined;
+  return unused ?? (entries.length > 0 ? structuredClone(entries.at(-1)) : blankOf(item));
 }
 
 /** Slider or stepper increment that suits the size of a value. */

@@ -9,31 +9,33 @@ import { parseDocument, publishProblem } from "../../lib/document";
 import { useEditor } from "../../lib/editor-context";
 import { mineSeeds } from "../../lib/engine";
 import { asObject } from "../../lib/json";
-import { factionRange, fitsFormat } from "../../lib/skins";
+import { castRange, exampleOf, looksFor } from "../../lib/skins";
 import { Button } from "../../ui/button";
 import { Progress } from "../../ui/progress";
 import { toast } from "../../ui/toast";
 import { ControlRow, Section, SelectControl, SwitchControl, TextControl } from "../controls";
+import { OptionPicker } from "../option-picker";
+import { FormatThumbnail } from "../thumbnail";
 
 const FORMAT_DEFAULT = "default";
 const CLOCK_LABELS = { none: "None", countdown: "Countdown", bar: "Progress bar", both: "Countdown and bar" } as const;
 
 export function VideoSection() {
   const { document, library, setSpec, replace } = useEditor();
-  const { spec, skin } = document;
+  const { spec } = document;
   const formatId = String(spec.format);
   const format = FORMATS.find(({ id }) => id === formatId);
   const clock = clockStyleSchema.safeParse(spec.clock);
 
   const changeFormat = (id: string): void => {
     const next = getFormat(id);
-    const keeps = fitsFormat(skin, next);
-    const replacement = keeps ? null : library.skins.find((entry) => fitsFormat(entry.skin, next));
-    if (!keeps && !replacement) {
-      toast.add({ title: `No skin fits ${next.name}`, description: `It needs ${factionRange(next)}.`, type: "error" });
+    const looks = looksFor(next, library);
+    const replacement = looks.some((entry) => entry.id === spec.skin) ? null : looks[0];
+    if (replacement === undefined) {
+      toast.add({ title: `No look fits ${next.name}`, description: `It needs ${castRange(next)}.`, type: "error" });
       return;
     }
-    if (replacement) toast.add({ title: `Skin changed to ${replacement.id}`, description: `${next.name} needs ${factionRange(next)}.` });
+    if (replacement) toast.add({ title: `Look changed to ${String(asObject(replacement.skin).name)}`, description: `The last one does not fit ${next.name}.` });
     replace((current) => {
       // Parameters and seeds belong to one format.
       const { params: _params, ...rest } = current.spec;
@@ -45,20 +47,30 @@ export function VideoSection() {
 
   return (
     <Section title="Video" icon={Video01Icon} defaultOpen>
-      <SelectControl label="Format" value={formatId} options={FORMATS.map(({ id, name }) => ({ value: id, label: name }))} onChange={changeFormat} />
-      <TextControl label="Seed" mono value={String(spec.seed ?? "")} onChange={(seed) => setSpec(["seed"], seed)} hint="The same seed always gives the same run." />
+      <ControlRow label="Game">
+        <OptionPicker
+          label="Game"
+          layout="tile"
+          value={formatId}
+          options={FORMATS.map(({ id, name, summary }) => ({ value: id, label: name, hint: summary, picture: <FormatThumbnail formatId={id} library={library} /> }))}
+          onChange={(id) => id !== formatId && changeFormat(id)}
+        />
+      </ControlRow>
+      <TextControl label="Run code" mono value={String(spec.seed ?? "")} onChange={(seed) => setSpec(["seed"], seed)} hint="Any text. The same code always gives the same run; another code gives another run." />
       <SeedFinder />
-      <SwitchControl
-        label="Cold open"
-        hint="Opens on a glimpse of the climax, then rewinds. Formats without a glimpse ignore it."
-        checked={spec.coldOpen !== false}
-        onChange={(checked) => setSpec(["coldOpen"], checked ? undefined : false)}
-      />
+      {format?.uses.coldOpen && (
+        <SwitchControl
+          label="Teaser at the start"
+          hint="Opens on a glimpse of the climax, then rewinds."
+          checked={spec.coldOpen !== false}
+          onChange={(checked) => setSpec(["coldOpen"], checked ? undefined : false)}
+        />
+      )}
       <SelectControl
         label="Clock"
         value={clock.success ? clock.data : FORMAT_DEFAULT}
         options={[
-          { value: FORMAT_DEFAULT, label: `Format default (${CLOCK_LABELS[format?.defaultClock ?? "none"].toLowerCase()})` },
+          { value: FORMAT_DEFAULT, label: `Automatic (${CLOCK_LABELS[format?.defaultClock ?? "none"].toLowerCase()})` },
           ...clockStyleSchema.options.map((value) => ({ value, label: CLOCK_LABELS[value] })),
         ]}
         onChange={(value) => setSpec(["clock"], value === FORMAT_DEFAULT ? undefined : value)}
@@ -95,7 +107,7 @@ function SeedFinder() {
     try {
       await mineSeeds(result.parsed, Number(count), (report) => setReports((list) => [...(list ?? []), report]), current.signal);
     } catch (error) {
-      if (!current.signal.aborted) toast.add({ title: "Find seeds failed", description: messageOf(error), type: "error" });
+      if (!current.signal.aborted) toast.add({ title: "Search failed", description: messageOf(error), type: "error" });
       // One failed worker must not leave the others running.
       current.abort();
     } finally {
@@ -107,7 +119,7 @@ function SeedFinder() {
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-surface-1/60 p-2.5">
       <div className="flex items-end gap-2 [&>:first-child]:flex-1">
-        <SelectControl label="Find seeds" value={count} onChange={setCount} options={["20", "60", "120", "240"].map((value) => ({ value, label: `${value} candidates` }))} />
+        <SelectControl label="Find a better run" value={count} onChange={setCount} options={["20", "60", "120", "240"].map((value) => ({ value, label: `Try ${value} runs` }))} />
         {running ? (
           <Button variant="outline" onClick={() => running.abort()}>
             <HugeiconsIcon icon={StopIcon} strokeWidth={2} />
@@ -120,10 +132,10 @@ function SeedFinder() {
           </Button>
         )}
       </div>
-      {running && <Progress aria-label="Seeds simulated" value={((reports?.length ?? 0) / Number(count)) * 100} />}
+      {running && <Progress aria-label="Runs tried" value={((reports?.length ?? 0) / Number(count)) * 100} />}
       {reports && (
-        <ControlRow label="Best by drama" readout={`${reports.length} tried`}>
-          {ranked.length === 0 && !running && <p className="text-xs text-muted-foreground">No candidate reached an ending. Change the parameters and try again.</p>}
+        <ControlRow label="Most exciting first" readout={`${reports.length} tried`}>
+          {ranked.length === 0 && !running && <p className="text-xs text-muted-foreground">No run reached an ending. Change the parameters and try again.</p>}
           <ul className="flex flex-col gap-1">
             {ranked.map((report) => {
               const problem = publishProblem(report);

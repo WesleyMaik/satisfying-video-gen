@@ -14,7 +14,7 @@ import { ControlRow, Notice, SwitchControl, TextControl } from "./controls";
 
 const NAME_HINT = "Lowercase letters, numbers and dashes.";
 
-/** File, name, license and source: what both kinds of upload need. */
+/** File and name: what both kinds of upload need. */
 function UploadFields({ accept, suggestedName, submitLabel, extra, preview, onSubmit }: {
   accept: string;
   suggestedName: string;
@@ -26,8 +26,6 @@ function UploadFields({ accept, suggestedName, submitLabel, extra, preview, onSu
   const fileId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState(slugOf(suggestedName));
-  const [license, setLicense] = useState("");
-  const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +35,7 @@ function UploadFields({ accept, suggestedName, submitLabel, extra, preview, onSu
     setBusy(true);
     setError(null);
     try {
-      await onSubmit({ file, name, license: license.trim(), source: source.trim() });
+      await onSubmit({ file, name });
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -63,12 +61,10 @@ function UploadFields({ accept, suggestedName, submitLabel, extra, preview, onSu
       </ControlRow>
       {file && preview?.(file)}
       <TextControl label="Name" mono value={name} onChange={setName} hint={NAME_HINT} />
-      <TextControl label="License" value={license} onChange={setLicense} placeholder="Own work, CC0, CC BY 4.0…" />
-      <TextControl label="Source" value={source} onChange={setSource} placeholder="Who made it, or the page it came from" />
       {extra}
       {error && <Notice tone="error">{error}</Notice>}
       <DialogFooter>
-        <Button type="submit" disabled={busy || !file || !name || !license.trim() || !source.trim()}>
+        <Button type="submit" disabled={busy || !file || !name}>
           {busy ? <Spinner /> : <HugeiconsIcon icon={Upload04Icon} strokeWidth={2} />}
           {submitLabel}
         </Button>
@@ -113,7 +109,7 @@ export function UploadImageDialog({ open, onOpenChange, skinId, suggestedName, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-heading">Upload a character</DialogTitle>
+          <DialogTitle className="font-heading">Upload a picture</DialogTitle>
           <DialogDescription>
             SVG or PNG, up to 5 MB. It is stored in <code className="font-mono">assets/characters/{skinId}/</code>.
           </DialogDescription>
@@ -125,8 +121,8 @@ export function UploadImageDialog({ open, onOpenChange, skinId, suggestedName, o
           preview={(file) => <ImagePreview file={file} />}
           extra={
             <SwitchControl
-              label="Real person, brand or known character"
-              hint="Marks the skin for rights review, so every render warns before posting."
+              label="Shows a real person, brand or known character"
+              hint="Every render then reminds you to check the rights before posting."
               checked={recognizable}
               onChange={setRecognizable}
             />
@@ -167,7 +163,7 @@ export function UploadSoundDialog() {
             const sound = await api.uploadSound(form);
             refresh();
             setOpen(false);
-            toast.add({ title: `Sound “${sound.id}” added`, description: "Pick it for an event, a voice or a meme.", type: "success" });
+            toast.add({ title: `Sound “${sound.id}” added`, description: "Pick it in any list of the Sound section.", type: "success" });
           }}
         />
       </DialogContent>

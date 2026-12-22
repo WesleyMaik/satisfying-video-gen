@@ -1,8 +1,9 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { cn } from 'cn';
 import { MotionConfig } from 'motion/react';
 
 import { TooltipProvider } from './tooltip';
+import { COLUMN_LIMITS, useColumnWidths, type SideColumn } from './use-column-widths';
 
 interface StudioShellProps {
   /** Usually a `StudioHeader`. */
@@ -20,7 +21,8 @@ interface StudioShellProps {
 
 /**
  * Full-viewport studio layout: a header row, then up to three columns. Each column scrolls on its
- * own, so the inspector stays in place while the list or the page scrolls.
+ * own, so the inspector stays in place while the list or the page scrolls. The borders between
+ * columns can be dragged.
  */
 function StudioShell({
   header,
@@ -31,6 +33,13 @@ function StudioShell({
   sidebarLabel = 'Sidebar',
   inspectorLabel = 'Inspector',
 }: StudioShellProps) {
+  const [widths, setWidth] = useColumnWidths();
+  // `minmax(0, …)` lets the side columns give way before the page scrolls sideways.
+  const columns = [
+    sidebar && `minmax(0, ${widths.sidebar}px) 0.75rem`,
+    sidebar || inspector ? 'minmax(18rem, 1fr)' : 'minmax(0, 1fr)',
+    inspector && `0.75rem minmax(0, ${widths.inspector}px)`,
+  ].filter(Boolean);
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
@@ -43,22 +52,23 @@ function StudioShell({
         >
           {header}
           <div
-            className={cn(
-              'grid min-h-0 gap-3 p-3 pt-0',
-              sidebar && inspector && 'grid-cols-[18rem_minmax(0,1fr)_22rem]',
-              sidebar && !inspector && 'grid-cols-[18rem_minmax(0,1fr)]',
-              !sidebar && inspector && 'grid-cols-[minmax(0,1fr)_22rem]',
-              !sidebar && !inspector && 'grid-cols-1',
-            )}
+            className="grid min-h-0 grid-rows-[minmax(0,1fr)] p-3 pt-0"
+            style={{ gridTemplateColumns: columns.join(' ') }}
           >
             {sidebar && (
               <StudioColumn as="aside" label={sidebarLabel} slot="studio-sidebar">
                 {sidebar}
               </StudioColumn>
             )}
+            {sidebar && (
+              <ColumnResizer column="sidebar" label={`Resize ${sidebarLabel.toLowerCase()}`} width={widths.sidebar} onResize={setWidth} />
+            )}
             <main data-slot="studio-main" className="min-h-0 min-w-0 overflow-auto">
               {children}
             </main>
+            {inspector && (
+              <ColumnResizer column="inspector" label={`Resize ${inspectorLabel.toLowerCase()}`} width={widths.inspector} onResize={setWidth} />
+            )}
             {inspector && (
               <StudioColumn as="aside" label={inspectorLabel} slot="studio-inspector">
                 {inspector}
@@ -68,6 +78,70 @@ function StudioShell({
         </div>
       </TooltipProvider>
     </MotionConfig>
+  );
+}
+
+const KEY_STEP = 16;
+
+/** Border between columns: drag it, use the arrow keys, or double-click to restore the width. */
+function ColumnResizer({
+  column,
+  label,
+  width,
+  onResize,
+}: {
+  column: SideColumn;
+  label: string;
+  width: number;
+  onResize: (column: SideColumn, width: number) => void;
+}) {
+  const { min, max, initial } = COLUMN_LIMITS[column];
+  // The inspector grows toward the left.
+  const direction = column === 'sidebar' ? 1 : -1;
+  const drag = React.useRef<{ x: number; width: number } | null>(null);
+  const stop = () => {
+    drag.current = null;
+  };
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      title="Drag to resize, double-click to reset"
+      data-slot="column-resizer"
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, width };
+      }}
+      onPointerMove={(event) => {
+        if (drag.current) onResize(column, drag.current.width + (event.clientX - drag.current.x) * direction);
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onDoubleClick={() => onResize(column, initial)}
+      onKeyDown={(event) => {
+        const next = {
+          ArrowLeft: width - KEY_STEP * direction,
+          ArrowRight: width + KEY_STEP * direction,
+          Home: min,
+          End: max,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        onResize(column, next);
+      }}
+      className="group/resizer grid cursor-col-resize touch-none place-items-center outline-none select-none"
+    >
+      <span
+        aria-hidden="true"
+        className="h-12 w-1 rounded-full bg-border transition-[background-color,height] group-hover/resizer:h-24 group-hover/resizer:bg-primary/60 group-focus-visible/resizer:h-24 group-focus-visible/resizer:bg-primary group-active/resizer:bg-primary"
+      />
+    </div>
   );
 }
 

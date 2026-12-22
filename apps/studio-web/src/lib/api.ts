@@ -35,8 +35,6 @@ const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit 
 export interface UploadForm {
   file: File;
   name: string;
-  license: string;
-  source: string;
 }
 
 const upload = (form: UploadForm): RequestInit => {

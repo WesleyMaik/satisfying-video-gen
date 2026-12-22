@@ -64,7 +64,7 @@ function Thumbnail({
       aria-hidden="true"
       className={cn(
         "grid shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-1 text-muted-foreground transition-colors group-data-checked/option-card:text-primary group-data-pressed/option-card:text-primary [&_svg:not([class*='size-'])]:size-5",
-        layout === 'tile' ? 'aspect-square w-full' : 'size-8 rounded-lg',
+        layout === 'tile' ? 'aspect-[4/5] w-full' : 'size-8 rounded-lg',
       )}
     >
       {content}
@@ -103,8 +103,12 @@ function CardBody({
         >
           {option.label}
         </span>
-        {option.hint && layout === 'row' && (
-          <span className="truncate text-[0.7rem] text-muted-foreground">{option.hint}</span>
+        {option.hint && (
+          <span
+            className={cn('text-[0.7rem] text-muted-foreground', layout === 'row' ? 'truncate' : 'mt-0.5 leading-snug')}
+          >
+            {option.hint}
+          </span>
         )}
       </span>
       {checked && (

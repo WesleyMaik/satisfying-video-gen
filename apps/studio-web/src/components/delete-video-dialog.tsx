@@ -52,10 +52,10 @@ export function DeleteVideoDialog({ entry, title, library, trigger, onDeleted }:
           <DialogTitle className="font-heading">Delete “{title}”?</DialogTitle>
           <DialogDescription>
             This deletes {entry.revision === null ? "the draft" : <code className="font-mono">specs/videos/{entry.id}.json</code>}
-            {entry.revision !== null && entry.draftReason !== null && " and its draft"}. The skin, uploads and finished renders stay.
+            {entry.revision !== null && entry.draftReason !== null && " and its draft"}. Its characters, colors, uploads and finished renders stay.
           </DialogDescription>
         </DialogHeader>
-        {last && <Notice tone="warning">It is the only published video of the “{String(format)}” format, and the tests need one of each.</Notice>}
+        {last && <Notice tone="warning">It is the only published video of the “{String(format)}” game, and the tests need one of each.</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <DialogFooter>
           <DialogClose render={<Button variant="outline" disabled={deleting} />}>Cancel</DialogClose>

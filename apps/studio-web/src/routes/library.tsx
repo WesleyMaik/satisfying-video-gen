@@ -47,7 +47,7 @@ export function LibraryPage() {
           </div>
           <SearchField label="Find a video…" value={query} onValueChange={setQuery} shortcut className="w-72" />
         </div>
-        <FilterBar label="Format" options={options} value={formats} onValueChange={setFormats} />
+        <FilterBar label="Game" options={options} value={formats} onValueChange={setFormats} />
         {visible.length === 0 ? (
           <div className="grid place-items-center rounded-3xl border border-dashed border-border py-20 text-center">
             <p className="font-heading text-lg font-semibold">Nothing here yet</p>
@@ -56,7 +56,7 @@ export function LibraryPage() {
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
             {visible.map(({ entry, spec, title }) => (
-              <VideoCard key={entry.id} entry={entry} title={title} subtitle={`${formatName(spec.format)} · ${String(spec.skin ?? "no skin")}`} library={library} />
+              <VideoCard key={entry.id} entry={entry} title={title} subtitle={formatName(spec.format)} library={library} />
             ))}
           </ul>
         )}

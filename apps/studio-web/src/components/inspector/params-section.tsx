@@ -16,7 +16,7 @@ export function ParamsSection() {
   const changed = Object.keys(params).length;
   const write = (next: Record<string, unknown>): void => setSpec(["params"], Object.keys(next).length > 0 ? next : undefined);
   return (
-    <Section title="Parameters" icon={SlidersHorizontalIcon}>
+    <Section title="Game parameters" icon={SlidersHorizontalIcon}>
       <SchemaForm key={format?.id} fields={fields} value={params} onChange={write} />
       {changed > 0 && (
         <Button size="sm" variant="outline" className="self-start" onClick={() => write({})}>
