@@ -8,7 +8,7 @@ import { measureDelivery, PEAK_LIMIT_DB, reportDelivery } from "./qa";
 import { createRenderer, type Renderer } from "./renderer";
 import { tileImages } from "./sheet";
 import { writeSoundtrack } from "./soundtrack";
-import { listSkins, listSpecs, loadSkin, loadSpec, OUT_DIR } from "./workspace";
+import { AUDIO_DIR, listSkins, listSpecs, loadSkin, loadSpec, renderRunDir, SHEETS_DIR } from "./workspace";
 
 const USAGE = `Usage: npm run cli -- <command>
 
@@ -19,7 +19,8 @@ const USAGE = `Usage: npm run cli -- <command>
   sheet  <spec...> [--frames 24] [--from s] [--to s]
                                             contact sheet without rendering video
   audio  <spec>                             soundtrack only, as WAV
-  render <spec...> | --all [--draft]        finished videos with sound, then QA
+  render <spec...> | --all [--draft]        finished videos with sound, then QA;
+                                            each run gets its own out/videos/<date>_<time>
   qa     <file...>                          delivery check: size, length, loudness, peak
 
 A <spec> is an id in specs/videos or a path to a JSON file.`;
@@ -75,8 +76,8 @@ function openSpec(spec: VideoSpec) {
 
 function renderAudio(spec: VideoSpec): string {
   const { dressed, session } = openSpec(spec);
-  mkdirSync(OUT_DIR, { recursive: true });
-  const output = join(OUT_DIR, `${spec.id}.wav`);
+  mkdirSync(AUDIO_DIR, { recursive: true });
+  const output = join(AUDIO_DIR, `${spec.id}.wav`);
   writeSoundtrack(session, dressed.audio, output);
   return output;
 }
@@ -99,12 +100,12 @@ function mux(picture: string, sound: string, output: string): void {
 }
 
 /** Renders picture and sound, muxes them and writes the posting text. */
-async function renderVideo(renderer: Renderer, spec: VideoSpec): Promise<boolean> {
+async function renderVideo(renderer: Renderer, spec: VideoSpec, runDir: string): Promise<boolean> {
   const { skin, dressed, session } = openSpec(spec);
   const startedAt = Date.now();
   const directory = mkdtempSync(join(tmpdir(), "sve-render-"));
-  const output = join(OUT_DIR, `${spec.id}.mp4`);
-  mkdirSync(OUT_DIR, { recursive: true });
+  const output = join(runDir, `${spec.id}.mp4`);
+  mkdirSync(runDir, { recursive: true });
   try {
     const picture = join(directory, "picture.mp4");
     const sound = join(directory, "sound.wav");
@@ -116,7 +117,7 @@ async function renderVideo(renderer: Renderer, spec: VideoSpec): Promise<boolean
     rmSync(directory, { recursive: true, force: true });
   }
   const { title, description, hashtags } = session.metadata;
-  writeFileSync(join(OUT_DIR, `${spec.id}.txt`), `${title}\n\n${description}\n\n${hashtags.join(" ")}\n`);
+  writeFileSync(join(runDir, `${spec.id}.txt`), `${title}\n\n${description}\n\n${hashtags.join(" ")}\n`);
   console.log(`${spec.id} rendered in ${((Date.now() - startedAt) / 1000).toFixed(0)}s${skin.requiresRightsReview ? "  (RIGHTS REVIEW before posting)" : ""}`);
   return reportDelivery(output);
 }
@@ -145,8 +146,8 @@ async function sheet(renderer: Renderer, spec: VideoSpec): Promise<void> {
   const frames = Number(values.frames);
   const times = Array.from({ length: frames }, (_, i) => from + ((to - from) * (i + 0.5)) / frames);
   const directory = mkdtempSync(join(tmpdir(), "sve-sheet-"));
-  mkdirSync(OUT_DIR, { recursive: true });
-  const output = join(OUT_DIR, `${spec.id}-sheet.jpg`);
+  mkdirSync(SHEETS_DIR, { recursive: true });
+  const output = join(SHEETS_DIR, `${spec.id}.jpg`);
   try {
     await renderer.stills(
       { spec, skin, fps: 60, expectedDurationSec: durationSec },
@@ -184,11 +185,14 @@ switch (command) {
   case "audio":
     console.log(renderAudio(specFromArgs()));
     break;
-  case "render":
+  case "render": {
+    const runDir = renderRunDir(new Date());
     await withRenderer(selectedSpecs(), async (renderer, spec) => {
-      if (!(await renderVideo(renderer, spec))) process.exitCode = 1;
+      if (!(await renderVideo(renderer, spec, runDir))) process.exitCode = 1;
     });
+    console.log(`Videos in ${runDir}`);
     break;
+  }
   case "qa":
     if (!args.map(reportDelivery).every(Boolean)) process.exitCode = 1;
     break;

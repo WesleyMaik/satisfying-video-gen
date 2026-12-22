@@ -8,7 +8,8 @@ npm install
 npm run cli -- render brazil-argentina-territory
 ```
 
-The result is `out/brazil-argentina-territory.mp4` (1080x1920, 60 fps, about
+The result is `brazil-argentina-territory.mp4` in
+`out/videos/<date>_<time>/`, one folder per run (1080x1920, 60 fps, about
 -14 LUFS) and a `.txt` with title, description and hashtags. Requires Node 22
 and `ffmpeg` on the path.
 
@@ -16,7 +17,7 @@ and `ffmpeg` on the path.
 
 1. Copy a file in `specs/videos/` and change `skin` or `seed`.
 2. `npm run cli -- mine <id>` ranks seeds by drama; put the best one in the spec.
-3. `npm run cli -- sheet <id>` writes a contact sheet to `out/`.
+3. `npm run cli -- sheet <id>` writes a contact sheet to `out/sheets/`.
 4. `npm run cli -- render <id>` renders and checks the video.
 
 `npm run studio` previews in the browser. `npm run cli -- render --all`

@@ -7,7 +7,7 @@ spec (format + skin + seed)
   → timeline     maps video time to simulation time
   ├→ Video       draws world under the camera, then the HUD
   └→ soundtrack  places each event through the same timeline
-  → mux → QA → out/<id>.mp4 + out/<id>.txt
+  → mux → QA → out/videos/<date>_<time>/<id>.mp4 + .txt
 ```
 
 Picture and sound cannot drift, because both read one timeline.

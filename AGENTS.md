@@ -21,7 +21,7 @@ A video is a JSON spec: `format + skin + seed`. Everything else is derived.
 ```sh
 npm run cli -- mine <spec> --count 60     # rank seeds, seconds each
 npm run cli -- sheet <spec> --frames 18   # look at frames without rendering
-npm run cli -- render <spec>              # out/<id>.mp4 + out/<id>.txt, then QA
+npm run cli -- render <spec>              # out/videos/<date>_<time>/<id>.mp4 + .txt, then QA
 npm test && npm run typecheck
 ```
 

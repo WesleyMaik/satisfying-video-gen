@@ -7,9 +7,21 @@ import { z } from "zod";
 /** Repository root; the CLI always runs from there through `npm run cli`. */
 export const ROOT = resolve(import.meta.dirname, "../../..");
 export const ASSETS_DIR = join(ROOT, "assets");
-export const OUT_DIR = join(ROOT, "out");
+const OUT_DIR = join(ROOT, "out");
+export const SHEETS_DIR = join(OUT_DIR, "sheets");
+export const AUDIO_DIR = join(OUT_DIR, "audio");
 const SKINS_DIR = join(ROOT, "skins");
 const SPECS_DIR = join(ROOT, "specs", "videos");
+
+/**
+ * Folder of one render run, named by local time so that runs sort by age and
+ * a new take never replaces an older one.
+ */
+export function renderRunDir(startedAt: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  const day = [startedAt.getFullYear(), pad(startedAt.getMonth() + 1), pad(startedAt.getDate())].join("-");
+  return join(OUT_DIR, "videos", `${day}_${pad(startedAt.getHours())}-${pad(startedAt.getMinutes())}`);
+}
 
 function readJson(path: string): unknown {
   try {
