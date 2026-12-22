@@ -32,7 +32,7 @@ export const swarm = defineFormat<SwarmParams, SwarmResult>({
     if (stand) {
       beats.push({
         fromSec: stand.fromSec,
-        toSec: Math.min(stand.toSec + 0.5, stand.fromSec + 2.6),
+        toSec: Math.min(stand.toSec, stand.fromSec + 2.6),
         speed: 0.5,
         zoom: 2.5,
         focus: agentAt(stand.agent),

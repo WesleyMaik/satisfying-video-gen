@@ -6,13 +6,13 @@ import type { SimulationResult } from "../contract";
 export const swarmParamsSchema = z.object({
   agentsPerFaction: z.number().int().min(10).max(120).default(60),
   /** Cruise speed in pixels per second. */
-  speed: z.number().positive().default(215),
+  speed: z.number().positive().default(310),
   /** Seconds a freshly converted agent needs before it can convert others. */
   chainDelaySec: z.number().min(0).default(0.2),
   /** Seconds a freshly converted agent cannot be converted again. */
-  immunitySec: z.number().min(0).default(0.4),
+  immunitySec: z.number().min(0).default(0.6),
   /** Pull toward prey; lower values keep factions alive for longer. */
-  aggression: z.number().positive().default(1),
+  aggression: z.number().positive().default(0.9),
   /** Push away from hunters. */
   fear: z.number().min(0).default(1.35),
   maxSec: z.number().positive().default(75),
@@ -199,25 +199,20 @@ export function simulateSwarm(params: SwarmParams, seed: string): SwarmResult {
 
     counts.forEach((count, faction) => {
       const current = open[faction];
-      if (count > 0 && count <= 2 && !current) {
-        const stand = {
-          fromSec: timeSec,
-          toSec: timeSec,
-          agent: agents.findIndex((agent) => agent.faction === faction),
-          survivors: count,
-          enemies: agents.length - count,
-        };
-        open[faction] = stand;
-        stands.push(stand);
-      } else if (current && count <= 2 && count > 0) {
+      if (count === current?.survivors) {
         current.toSec = timeSec;
-        if (count < current.survivors) {
-          current.survivors = count;
-          current.agent = agents.findIndex((agent) => agent.faction === faction);
-        }
-      } else if (current) {
-        open[faction] = null;
+        return;
       }
+      // Any change starts a new stand, so its caption is true from first to last frame.
+      const stand = count === 0 || count > 2 ? null : {
+        fromSec: timeSec,
+        toSec: timeSec,
+        agent: agents.findIndex((agent) => agent.faction === faction),
+        survivors: count,
+        enemies: agents.length - count,
+      };
+      open[faction] = stand;
+      if (stand) stands.push(stand);
     });
     const nowLeading = counts.indexOf(Math.max(...counts));
     if (nowLeading !== leader) {
@@ -238,6 +233,7 @@ export function simulateSwarm(params: SwarmParams, seed: string): SwarmResult {
     events,
     winner,
     stats: {
+      winner,
       leadChanges,
       conversions: events.filter((event) => event.type === "convert").length,
       lastStandSurvivors: lastStand?.survivors ?? null,

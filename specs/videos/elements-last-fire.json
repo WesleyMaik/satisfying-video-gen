@@ -1,1 +1,6 @@
-{ "id": "elements-last-fire", "format": "swarm", "skin": "elements", "seed": "swarm-50" }
+{
+  "id": "elements-last-fire",
+  "format": "swarm",
+  "skin": "elements",
+  "seed": "swarm-218"
+}

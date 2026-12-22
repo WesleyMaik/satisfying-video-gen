@@ -13,3 +13,8 @@
 ## Good seed
 
 The winner had one survivor at some point, and leads change often.
+
+## Options
+
+- `speed` (default 310 px/s): higher speeds end sooner. Raise `immunitySec` or
+  lower `aggression` to keep the battle above 30 s, then mine a new seed.
