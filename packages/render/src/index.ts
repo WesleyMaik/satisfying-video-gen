@@ -1,7 +1,10 @@
 /**
- * Canvas rendering primitives: neon arena, glowing agents and HUD, drawn
- * from precomputed simulation snapshots.
+ * Canvas toolkit shared by every format. Nothing here knows game rules, and
+ * every effect is a pure function of time because frames render out of order.
  */
-export * from "./swarm-frame.js";
-export * from "./formats-frame.js";
-export * from "./arcade-frame.js";
+export * from "./canvas";
+export * from "./color";
+export * from "./text";
+export * from "./sprites";
+export * from "./fx";
+export * from "./backdrop";
