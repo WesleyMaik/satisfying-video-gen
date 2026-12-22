@@ -1,6 +1,6 @@
 import { MusicNote01Icon, PlayIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { SOUND_IDS } from "@sve/audio";
+import { DEFAULT_MERGE_SOUND, pentatonic, SOUND_IDS } from "@sve/audio";
 import { cuesOf } from "@sve/director";
 import { FORMATS } from "@sve/formats";
 import { audioSchema, SOUND_EVENTS } from "@sve/skins";
@@ -9,7 +9,7 @@ import { messageOf } from "../../lib/api";
 import { useEditor } from "../../lib/editor-context";
 import { asObject, sameJson } from "../../lib/json";
 import { playSound } from "../../lib/play-sound";
-import { factionsOf, withVoice } from "../../lib/skins";
+import { factionsOf, withStep } from "../../lib/skins";
 import { Button } from "../../ui/button";
 import { toast } from "../../ui/toast";
 import { ControlRow, Section, SelectControl, SliderControl, type SelectOption } from "../controls";
@@ -38,6 +38,8 @@ const EVENT_LABELS: Record<(typeof SOUND_EVENTS)[number], string> = {
 };
 const MOMENT_LABELS = { hook: "Opening", spotlight: "Slow-motion moment", eliminate: "Elimination", victory: "Victory" } as const;
 const { music, melody, bpm, root } = audioSchema.shape;
+const PITCH_RANGE = 24;
+const semitonesOf = (shift: number): string => (shift === 0 ? "Original" : `${shift > 0 ? "+" : ""}${shift} semitones`);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1).replaceAll("-", " ");
 
@@ -64,7 +66,9 @@ export function SoundSection() {
   };
 
   const sounds: SelectOption[] = [...library.sounds.map(({ id }) => ({ value: id, label: `${id} (yours)` })), ...SOUND_IDS.map((id) => ({ value: id, label: id }))];
-  const picker = (label: string, current: string | undefined, empty: string | null, onChange: (id: string) => void) => (
+  const picker = (label: string, current: string | undefined, empty: string | null, onChange: (id: string) => void, heard: { sound?: string | undefined; midi?: number; semitones?: number } = {}) => {
+    const sound = heard.sound ?? current;
+    return (
     <SelectControl
       label={label}
       value={current ?? NONE}
@@ -78,17 +82,24 @@ export function SoundSection() {
         <Button
           size="icon"
           variant="outline"
-          aria-label={`Play ${current ?? label}`}
-          disabled={!current}
+          aria-label={`Play ${label}`}
+          disabled={!sound}
           onClick={() => {
-            if (current) playSound(current, library.sounds, value.root + 12).catch((error: unknown) => toast.add({ title: "Cannot play the sound", description: messageOf(error), type: "error" }));
+            if (sound) playSound(sound, library.sounds, heard.midi ?? value.root + 12, heard.semitones).catch((error: unknown) => toast.add({ title: "Cannot play the sound", description: messageOf(error), type: "error" }));
           }}
         >
           <HugeiconsIcon icon={PlayIcon} strokeWidth={2} />
         </Button>
       }
     />
-  );
+    );
+  };
+
+  /** The note and sound a merge into this step has in the video. */
+  const mergeInto = (step: number) => {
+    const degree = video?.session.events.find(({ type, actor }) => type === "merge" && actor === step)?.value ?? 0;
+    return { sound: value.voices[step] ?? value.sounds.merge ?? DEFAULT_MERGE_SOUND, midi: pentatonic(value.root + 12, Math.round(degree)), semitones: value.pitches[step] ?? 0 };
+  };
 
   const { cast, voices, coldOpen } = format.uses;
   const steps = voices ? factionsOf(document.skin) : [];
@@ -116,15 +127,21 @@ export function SoundSection() {
       />
       <UploadSoundDialog />
       {cast && steps.length > 1 && (
-        <ControlRow label={`Sound of each ${cast.one}`} onReset={resetOf("voices")} hint={`Plays when two equal ones merge into it. ${text(steps[0]?.label)} is the first, so nothing merges into it.`}>
-          <ol className="flex flex-col gap-2.5 rounded-xl bg-surface-1/60 p-2.5">
+        <ControlRow label={`Sound of each ${cast.one}`} onReset={resetOf("voices") ?? resetOf("pitches") ? () => {
+          setSpec(["audio", "voices"], undefined);
+          setSpec(["audio", "pitches"], undefined);
+        } : undefined} hint={`Plays when two equal ones merge into it. A lower pitch also plays slower. ${text(steps[0]?.label)} is the first, so nothing merges into it.`}>
+          <ol className="flex flex-col gap-4 rounded-xl bg-surface-1/60 p-2.5">
             {steps.map((step, index) =>
               index === 0 ? null : (
-                <li key={index} className="flex items-end gap-2 [&>:last-child]:min-w-0 [&>:last-child]:flex-1">
-                  <span className="size-9 shrink-0 overflow-hidden rounded-lg">
+                <li key={index} className="flex items-start gap-2">
+                  <span className="mt-5.5 size-9 shrink-0 overflow-hidden rounded-lg">
                     <CharacterPicture faction={step} />
                   </span>
-                  {picker(`${index + 1}. ${text(step.label)}`, value.voices[index] ?? undefined, "Same as Merge", (id) => set("voices", withVoice(value.voices, index, id === NONE ? null : id)))}
+                  <div role="group" aria-label={text(step.label)} className="flex min-w-0 flex-1 flex-col gap-2">
+                    {picker(`${index + 1}. ${text(step.label)}`, value.voices[index] ?? undefined, "Same as Merge", (id) => set("voices", withStep(value.voices, index, id === NONE ? null : id, null)), mergeInto(index))}
+                    <SliderControl label="Pitch" value={value.pitches[index] ?? 0} min={-PITCH_RANGE} max={PITCH_RANGE} step={1} format={semitonesOf} onChange={(shift) => set("pitches", withStep(value.pitches, index, shift, 0))} />
+                  </div>
                 </li>
               ),
             )}

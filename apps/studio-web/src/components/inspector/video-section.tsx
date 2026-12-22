@@ -1,9 +1,9 @@
 import { Search01Icon, StopIcon, Video01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { rankReports } from "@sve/cli/mine";
-import { clockStyleSchema, FORMATS, getFormat, type SeedReport } from "@sve/formats";
+import { clockStyleSchema, dressSkin, FORMATS, getFormat, type SeedReport } from "@sve/formats";
 import { cn } from "cn";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../lib/api";
 import { parseDocument, publishProblem } from "../../lib/document";
 import { useEditor } from "../../lib/editor-context";
@@ -80,15 +80,31 @@ export function VideoSection() {
 }
 
 const SHOWN_SEEDS = 8;
+const ANYONE = "";
 
 function SeedFinder() {
-  const { document, setSpec } = useEditor();
+  const { document, video, setSpec } = useEditor();
   const [count, setCount] = useState("60");
   const [reports, setReports] = useState<SeedReport[] | null>(null);
   const [running, setRunning] = useState<AbortController | null>(null);
   const controller = useRef<AbortController | null>(null);
   // Results belong to the rules they were tried with.
   const rules = JSON.stringify([document.spec.format, document.spec.params, document.spec.coldOpen, document.spec.clock, document.skin.factions]);
+  const contenders = useMemo(() => {
+    const parsed = parseDocument(document);
+    if (!parsed.ok) return [];
+    const { spec, skin } = parsed.parsed;
+    try {
+      return getFormat(spec.format).contenders(spec, dressSkin(skin, spec));
+    } catch {
+      // Parameters halfway through an edit; the preview reports them.
+      return [];
+    }
+  }, [rules]);
+  const [favorite, setFavorite] = useState(ANYONE);
+  // A name of another look or game means nobody in particular.
+  const wanted = contenders.indexOf(favorite);
+  const winner = video?.session.result.winner ?? null;
   useEffect(() => {
     setReports(null);
     return () => controller.current?.abort();
@@ -115,9 +131,18 @@ function SeedFinder() {
     }
   };
 
-  const ranked = reports ? rankReports(reports).slice(0, SHOWN_SEEDS) : [];
+  const ranked = reports ? rankReports(reports, wanted < 0 ? undefined : wanted).slice(0, SHOWN_SEEDS) : [];
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-surface-1/60 p-2.5">
+      {contenders.length > 1 && (
+        <SelectControl
+          label="Who should win?"
+          value={wanted < 0 ? ANYONE : favorite}
+          onChange={setFavorite}
+          options={[{ value: ANYONE, label: "Anyone" }, ...contenders.map((name) => ({ value: name, label: name }))]}
+          hint={`${winner === null ? "" : `${contenders[winner] ?? "Nobody"} wins the run on screen. `}Pick a name and press Find to list only runs it really wins.`}
+        />
+      )}
       <div className="flex items-end gap-2 [&>:first-child]:flex-1">
         <SelectControl label="Find a better run" value={count} onChange={setCount} options={["20", "60", "120", "240"].map((value) => ({ value, label: `Try ${value} runs` }))} />
         {running ? (
@@ -135,7 +160,7 @@ function SeedFinder() {
       {running && <Progress aria-label="Runs tried" value={((reports?.length ?? 0) / Number(count)) * 100} />}
       {reports && (
         <ControlRow label="Most exciting first" readout={`${reports.length} tried`}>
-          {ranked.length === 0 && !running && <p className="text-xs text-muted-foreground">No run reached an ending. Change the parameters and try again.</p>}
+          {ranked.length === 0 && !running && <p className="text-xs text-muted-foreground">{wanted < 0 ? "No run reached an ending. Change the parameters and try again." : `${favorite} won none of these runs. Try more runs, or change the parameters.`}</p>}
           <ul className="flex flex-col gap-1">
             {ranked.map((report) => {
               const problem = publishProblem(report);

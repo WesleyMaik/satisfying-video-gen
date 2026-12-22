@@ -34,10 +34,10 @@ export function looksFor(format: FormatHandle, { skins, videos }: Pick<LibraryDa
   });
 }
 
-/** `voices` with one step changed; `null` returns that step to the merge sound. */
-export function withVoice(voices: readonly (string | null)[], step: number, sound: string | null): (string | null)[] {
-  const next = Array.from({ length: Math.max(voices.length, step + 1) }, (_, index) => (index === step ? sound : (voices[index] ?? null)));
-  while (next.at(-1) === null) next.pop();
+/** A per-step list, such as `voices`, with one step changed; `empty` stands for a step left alone. */
+export function withStep<T>(values: readonly T[], step: number, value: T, empty: T): T[] {
+  const next = Array.from({ length: Math.max(values.length, step + 1) }, (_, index) => (index === step ? value : (values[index] ?? empty)));
+  while (next.length > 0 && next.at(-1) === empty) next.pop();
   return next;
 }
 

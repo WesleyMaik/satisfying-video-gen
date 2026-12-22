@@ -8,7 +8,7 @@ let playing: AudioBufferSourceNode | undefined;
 export const isBuiltIn = (id: string): boolean => (SOUND_IDS as readonly string[]).includes(id);
 
 /** Plays a sound id the way the engine resolves it: a file first, then the built-in. */
-export async function playSound(id: string, files: readonly SoundFile[], midi = 69): Promise<void> {
+export async function playSound(id: string, files: readonly SoundFile[], midi = 69, semitones = 0): Promise<void> {
   context ??= new AudioContext();
   await context.resume();
   const file = files.find((entry) => entry.id === id);
@@ -22,7 +22,7 @@ export async function playSound(id: string, files: readonly SoundFile[], midi = 
     buffer.copyToChannel(samples, 0);
   }
   playing?.stop();
-  playing = new AudioBufferSourceNode(context, { buffer });
+  playing = new AudioBufferSourceNode(context, { buffer, detune: semitones * 100 });
   playing.connect(new GainNode(context, { gain: 0.6 })).connect(context.destination);
   playing.start();
 }

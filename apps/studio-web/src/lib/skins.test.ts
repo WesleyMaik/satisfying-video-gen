@@ -2,7 +2,7 @@ import { getFormat } from "@sve/formats";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SkinEntry, VideoEntry } from "./api";
-import { castRange, exampleOf, looksFor, withVoice } from "./skins";
+import { castRange, exampleOf, looksFor, withStep } from "./skins";
 
 const look = (id: string, count: number, error: string | null = null): SkinEntry => ({ id, skin: { factions: Array.from({ length: count }, () => ({})) }, revision: "1", error, usedBy: [] });
 const video = (id: string, format: string, skin: string, draftReason: string | null = null): VideoEntry => ({ id, spec: { id, format, skin }, skin: null, revision: "1", draftReason, error: null, outputs: [], updatedAt: 0 });
@@ -22,10 +22,11 @@ test("a format with characters offers every look with the right number of them",
 });
 
 test("one step gets a sound without touching the others", () => {
-  assert.deepEqual(withVoice([], 3, "shout"), [null, null, null, "shout"]);
-  assert.deepEqual(withVoice(["a", null, "c"], 1, "b"), ["a", "b", "c"]);
-  assert.deepEqual(withVoice(["a", null, "c"], 2, null), ["a"]);
-  assert.deepEqual(withVoice([null, "b"], 1, null), []);
+  assert.deepEqual(withStep<string | null>([], 3, "shout", null), [null, null, null, "shout"]);
+  assert.deepEqual(withStep(["a", null, "c"], 1, "b", null), ["a", "b", "c"]);
+  assert.deepEqual(withStep(["a", null, "c"], 2, null, null), ["a"]);
+  assert.deepEqual(withStep([null, "b"], 1, null, null), []);
+  assert.deepEqual(withStep([], 2, -5, 0), [0, 0, -5]);
 });
 
 test("a published video represents its format before a draft", () => {
