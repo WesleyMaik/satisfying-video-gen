@@ -19,6 +19,14 @@ test("every skin is valid and named after its file", () => {
   }
 });
 
+test("overrides change only the fields a spec writes", () => {
+  const skin = parseSkin(readJson("skins/hero-forms.json"), "hero-forms");
+  const spec = videoSpecSchema.parse({ id: "x", format: "evolve", skin: "hero-forms", seed: "1", copy: { handle: "@me" }, audio: { music: "phonk" } });
+  const dressed = dressSkin(skin, spec);
+  assert.deepEqual(dressed.copy, { ...skin.copy, handle: "@me" });
+  assert.deepEqual(dressed.audio, { ...skin.audio, music: "phonk" });
+});
+
 test("every format has at least one published spec", () => {
   const covered = new Set(specs.map(({ spec }) => spec.format));
   assert.deepEqual(FORMATS.map(({ id }) => id).filter((id) => !covered.has(id)), []);
