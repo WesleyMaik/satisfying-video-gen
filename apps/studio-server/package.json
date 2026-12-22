@@ -1,0 +1,22 @@
+{
+  "name": "@sve/studio-server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./types": "./src/types.ts" },
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@remotion/renderer": "4.0.550",
+    "@sve/audio": "*",
+    "@sve/cli": "*",
+    "@sve/formats": "*",
+    "@sve/skins": "*",
+    "hono": "^4.10.0",
+    "saxes": "^6.0.0",
+    "zod": "^4.0.0"
+  }
+}

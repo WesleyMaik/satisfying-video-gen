@@ -9,6 +9,7 @@
     "typecheck": "node scripts/turbo.mjs run typecheck",
     "test": "tsx --test \"packages/*/src/**/*.test.ts\" \"apps/*/src/**/*.test.ts\"",
     "cli": "tsx apps/cli/src/main.ts",
+    "app": "node scripts/turbo.mjs run dev --filter=@sve/studio-web --filter=@sve/studio-server",
     "studio": "npm --workspace @sve/studio run studio",
     "references": "node scripts/fetch-references.mjs"
   },
