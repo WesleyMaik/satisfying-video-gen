@@ -1,22 +1,23 @@
 {
   "name": "@sve/studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "studio": "remotion studio src/index.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "render:preview": "remotion render src/index.ts SwarmBattle ../../out/swarm-preview.mp4 --scale=0.5"
+    "studio": "remotion studio src/index.ts --public-dir=../../assets",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.550",
     "@remotion/cli": "4.0.550",
     "@sve/formats": "*",
     "@sve/render": "*",
+    "@sve/director": "*",
+    "@sve/skins": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "remotion": "4.0.550"
+    "remotion": "4.0.550",
+    "zod": "^4.0.0"
   },
-  "devDependencies": {
-    "@types/react": "^19.0.0"
-  }
+  "devDependencies": { "@types/react": "^19.0.0" }
 }
