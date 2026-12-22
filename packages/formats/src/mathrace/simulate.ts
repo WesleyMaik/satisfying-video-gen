@@ -21,9 +21,11 @@ export const mathraceParamsSchema = z.object({
     { label: "×5", multiply: 5, add: 0, grows: "balls" },
     { label: "+5000", multiply: 1, add: 5000, grows: "power" },
   ]),
-  platforms: z.array(z.number().positive()).min(3).max(10).default([90, 1000, 4000, 7000, 15_000, 30_000, 35_000, 40_000, 10_000_000]),
+  platforms: z.array(z.number().positive()).min(3).max(10).default([65, 700, 2800, 5000, 10_000, 20_000, 25_000, 28_000, 7_000_000]),
   /** Bounces per second of a single ball. */
-  hitsPerSec: z.number().positive().default(3.1),
+  hitsPerSec: z.number().positive().default(2.1),
+  /** Peak height of an average bounce, in pixels. */
+  jump: z.number().min(20).max(330).default(230),
   maxSec: z.number().positive().default(70),
 });
 export type MathraceParams = z.infer<typeof mathraceParamsSchema>;
@@ -46,6 +48,7 @@ export interface Stint {
 export interface MathraceResult extends SimulationResult {
   lanes: Array<{ label: string; grows: "balls" | "power"; stints: Stint[]; finishSec: number; /** Hits per second of this lane. */ pace: number }>;
   platforms: readonly number[];
+  jump: number;
 }
 
 /** Deterministic per-ball rhythm: bounce period and phase. */
@@ -143,6 +146,7 @@ export function simulateMathrace(params: MathraceParams, seed: string, skin: Ski
     },
     lanes,
     platforms: params.platforms,
+    jump: params.jump,
   };
 }
 

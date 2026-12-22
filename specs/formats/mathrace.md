@@ -13,3 +13,8 @@
 ## Good seed
 
 Margin under a second, and the winner did not lead early.
+
+## Options
+
+- `jump` (20 to 330 px, default 230): peak of an average bounce. Raise it
+  together with a lower `hitsPerSec`, or the balls look too fast.

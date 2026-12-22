@@ -18,7 +18,7 @@ const stintAt = (stints: readonly Stint[], simSec: number): Stint | undefined =>
 /** Triangle wave in [0, 1], for walls. */
 const zigzag = (t: number): number => 1 - Math.abs(((t % 2) + 2) % 2 - 1);
 
-function drawBalls(ctx: Ctx, stint: Stint, lane: number, box: { x: number; width: number }, color: string, simSec: number, pace: number): void {
+function drawBalls(ctx: Ctx, stint: Stint, lane: number, box: { x: number; width: number }, color: string, simSec: number, pace: number, jump: number): void {
   const shown = Math.min(SHOWN_BALLS, stint.balls);
   const alone = shown === 1;
   const crowd = progress(shown, 20, SHOWN_BALLS);
@@ -32,22 +32,29 @@ function drawBalls(ctx: Ctx, stint: Stint, lane: number, box: { x: number; width
     const { period, phase } = ballRhythm(lane, ball, pace, alone);
     const beat = (simSec - stint.fromSec - FALL_SEC) / period + phase;
     const cycle = beat - Math.floor(beat);
-    const height = (alone ? 78 : lerp(rng.range(40, 88), rng.range(4, 86), crowd)) * 4 * cycle * (1 - cycle);
+    // One gravity for all: a slower rhythm means a higher jump.
+    const airtime = period * pace;
+    const height = jump * airtime * airtime * 4 * cycle * (1 - cycle);
+    const squash = 0.26 * Math.max(0, 1 - Math.min(cycle, 1 - cycle) * 14);
     const span = box.width - radius * 2 - 8;
     const x = box.x + 4 + radius + span * zigzag(rng.range(0, 2) + simSec * rng.range(0.25, 0.8) * (alone ? 0.9 : 1));
-    const y = floor - radius - height;
+    const y = floor - radius * (1 - squash) - height;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1 + squash, 1 - squash);
     ctx.fillStyle = dark;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(x - radius * 0.08, y - radius * 0.1, radius * 0.86, 0, Math.PI * 2);
+    ctx.arc(-radius * 0.08, -radius * 0.1, radius * 0.86, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = light;
     ctx.beginPath();
-    ctx.arc(x - radius * 0.3, y - radius * 0.35, radius * 0.32, 0, Math.PI * 2);
+    ctx.arc(-radius * 0.3, -radius * 0.35, radius * 0.32, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -88,7 +95,7 @@ export function drawMathraceWorld({ ctx, result, skin, simSec }: Scene<MathraceR
       if (!active) drawText(ctx, compactNumber(health), box.x + box.width / 2, y - 28, { font, size: 35, weight: "regular", color: "rgba(255,255,255,0.42)" });
     });
     if (stint && !finished) {
-      drawBalls(ctx, stint, index, box, color, simSec, lane.pace);
+      drawBalls(ctx, stint, index, box, color, simSec, lane.pace, result.jump);
       const left = platformHealth(stint, index, result.platforms[stint.platform] ?? 0, lane.pace, simSec);
       drawText(ctx, compactNumber(Math.max(0, left)), box.x + box.width / 2, platformY(stint.platform) - 34, { font, size: 42, color: "#ffffff", outline: "rgba(0,0,0,0.75)", outlineWidth: 9 });
     }
