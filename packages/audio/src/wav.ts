@@ -1,29 +1,25 @@
-import { SAMPLE_RATE } from "./synth.js";
+import { SAMPLE_RATE, type StereoMix } from "./dsp";
 
-/**
- * Encodes mono float samples as a 16-bit PCM WAV file.
- *
- * @param samples - Samples in [-1, 1]; values outside are clamped.
- * @param sampleRate - Defaults to {@link SAMPLE_RATE}.
- */
-export function encodeWav(samples: Float32Array, sampleRate: number = SAMPLE_RATE): Buffer {
-  const buffer = Buffer.alloc(44 + samples.length * 2);
+/** Encodes a mix as a 16-bit stereo WAV file. */
+export function encodeWav({ left, right }: StereoMix): Buffer {
+  const dataBytes = left.length * 4;
+  const buffer = Buffer.alloc(44 + dataBytes);
   buffer.write("RIFF", 0);
-  buffer.writeUInt32LE(36 + samples.length * 2, 4);
-  buffer.write("WAVE", 8);
-  buffer.write("fmt ", 12);
+  buffer.writeUInt32LE(36 + dataBytes, 4);
+  buffer.write("WAVEfmt ", 8);
   buffer.writeUInt32LE(16, 16);
   buffer.writeUInt16LE(1, 20);
-  buffer.writeUInt16LE(1, 22);
-  buffer.writeUInt32LE(sampleRate, 24);
-  buffer.writeUInt32LE(sampleRate * 2, 28);
-  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(2, 22);
+  buffer.writeUInt32LE(SAMPLE_RATE, 24);
+  buffer.writeUInt32LE(SAMPLE_RATE * 4, 28);
+  buffer.writeUInt16LE(4, 32);
   buffer.writeUInt16LE(16, 34);
   buffer.write("data", 36);
-  buffer.writeUInt32LE(samples.length * 2, 40);
-  samples.forEach((sample, index) => {
-    const clamped = Math.max(-1, Math.min(1, sample));
-    buffer.writeInt16LE(Math.round(clamped * 32767), 44 + index * 2);
-  });
+  buffer.writeUInt32LE(dataBytes, 40);
+  const encode = (value: number): number => Math.round(Math.max(-1, Math.min(1, value)) * 32767);
+  for (let i = 0; i < left.length; i += 1) {
+    buffer.writeInt16LE(encode(left[i] ?? 0), 44 + i * 4);
+    buffer.writeInt16LE(encode(right[i] ?? 0), 46 + i * 4);
+  }
   return buffer;
 }
