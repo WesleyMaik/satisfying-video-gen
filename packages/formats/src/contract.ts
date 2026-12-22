@@ -49,6 +49,8 @@ export interface FormatUses {
   copy: ReadonlyArray<keyof SkinCopy>;
   /** Merges speak with one sound per ladder step, from `audio.voices`. */
   voices?: boolean;
+  /** The run hits the notes of `audio.song`; names what it hits. */
+  song?: { hit: string; hits: string };
   /** `direct` returns a cold open, so the spec can turn it off. */
   coldOpen?: boolean;
 }

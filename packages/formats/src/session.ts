@@ -59,7 +59,7 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
   let lastOpened: { key: string; result: TResult } | undefined;
   /** Text and colors never reach a simulation, so an editor reopens the same run while they change. */
   const simulateOnce: typeof format.simulate = (params, seed, skin) => {
-    const key = JSON.stringify([params, seed, skin.factions]);
+    const key = JSON.stringify([params, seed, skin.factions, skin.audio.song]);
     if (lastOpened?.key !== key) lastOpened = { key, result: format.simulate(params, seed, skin) };
     return lastOpened.result;
   };

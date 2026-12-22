@@ -1,7 +1,10 @@
-import { createRng, deterministicSinCos, vectorLength, type SimEvent } from "@sve/core";
+import { createRng, deterministicSinCos, vectorLength, type Rng, type SimEvent } from "@sve/core";
 import { Recording } from "@sve/sim";
 import { z } from "zod";
+import type { Skin } from "@sve/skins";
 import type { SimulationResult } from "../contract";
+import { placeOnNotes } from "./follow-song";
+import { ARM, JOINT_REACH, PIVOT, POD_TOP, REACH, STEP_SEC, swing, type Pod, type Pose } from "./swing";
 
 export const groveParamsSchema = z.object({
   trees: z.number().int().min(20).max(90).default(62).meta({ title: "Plants to cover the island" }),
@@ -10,24 +13,13 @@ export const groveParamsSchema = z.object({
 });
 export type GroveParams = z.infer<typeof groveParamsSchema>;
 
-export const PIVOT = { x: 540, y: 590 };
-export const ARM = 148;
 export const ISLAND = { x: 540, y: 1220, halfWidth: 480, halfHeight: 200 };
-const STEP_SEC = 1 / 240;
 const RECORD_EVERY = 2;
-const GRAVITY = 1500;
-const REACH = 46;
 const TAIL_SEC = 3.6;
-/** Pods stay below the counter. */
-const POD_TOP = 390;
+/** A pod that shows for less than this pops before it is seen. */
+const RUSHED_SEC = 0.3;
 export const SEED_FALL_SEC = 0.75;
 
-export interface Pod {
-  x: number;
-  y: number;
-  fromSec: number;
-  hitSec: number;
-}
 export interface Tree {
   x: number;
   y: number;
@@ -43,47 +35,15 @@ export interface GroveResult extends SimulationResult {
   pods: Pod[];
   trees: Tree[];
   goal: number;
+  /** Hits fall on the notes of a song, so the edit must not bend time. */
+  followsSong: boolean;
 }
 
-type State = readonly [a1: number, a2: number, w1: number, w2: number];
-
-/** Equations of motion of two equal rods with equal masses. */
-function derivative([a1, a2, w1, w2]: State): State {
-  const g = GRAVITY / ARM;
-  const delta = deterministicSinCos(a1 - a2);
-  const first = deterministicSinCos(a1).sin;
-  const skew = deterministicSinCos(a1 - 2 * a2).sin;
-  const denominator = 3 - deterministicSinCos(2 * a1 - 2 * a2).cos;
-  const acceleration1 = (-3 * g * first - g * skew - 2 * delta.sin * (w2 * w2 + w1 * w1 * delta.cos)) / denominator;
-  const acceleration2 = (2 * delta.sin * (2 * w1 * w1 + 2 * g * deterministicSinCos(a1).cos + w2 * w2 * delta.cos)) / denominator;
-  return [w1, w2, acceleration1, acceleration2];
-}
-
-function advance(state: State, dt: number): State {
-  const offset = (slope: State, scale: number): State => [
-    state[0] + slope[0] * scale, state[1] + slope[1] * scale, state[2] + slope[2] * scale, state[3] + slope[3] * scale,
-  ];
-  const k1 = derivative(state);
-  const k2 = derivative(offset(k1, dt / 2));
-  const k3 = derivative(offset(k2, dt / 2));
-  const k4 = derivative(offset(k3, dt));
-  const blend = (i: 0 | 1 | 2 | 3): number => state[i] + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
-  return [blend(0), blend(1), blend(2), blend(3)];
-}
-
-/** A chaotic double pendulum pops seed pods; every pop is a note and a tree. */
-export function simulateGrove(params: GroveParams, seed: string): GroveResult {
-  const rng = createRng(seed);
-  let state: State = [rng.range(2, 2.9), rng.range(2.2, 3.6), 0, 0];
-  const arm = new Recording(STEP_SEC * RECORD_EVERY);
+/** Pods wait at random spots; a hit happens whenever the arm gets there. */
+function popFreely(poses: readonly Pose[], params: GroveParams, rng: Rng, onHit: (pod: Pod) => void): Pod[] {
   const pods: Pod[] = [];
-  const trees: Tree[] = [];
-  const events: SimEvent[] = [];
   let live: Pod[] = [];
-  let decidedSec = Infinity;
-  let slowestGapSec = 0;
-  let lastHitSec = 0;
-
+  let hits = 0;
   const addPod = (fromSec: number): void => {
     let [x, y] = [PIVOT.x, 0];
     while (y < POD_TOP) {
@@ -97,47 +57,75 @@ export function simulateGrove(params: GroveParams, seed: string): GroveResult {
   };
   for (let i = 0; i < params.pods; i += 1) addPod(0);
 
-  for (let step = 0; ; step += 1) {
+  for (let step = 0; hits < params.trees; step += 1) {
     const timeSec = step * STEP_SEC;
-    const first = deterministicSinCos(state[0]);
-    const second = deterministicSinCos(state[1]);
-    const joint = { x: PIVOT.x + first.sin * ARM, y: PIVOT.y + first.cos * ARM };
-    const tip = { x: joint.x + second.sin * ARM, y: joint.y + second.cos * ARM };
-    if (step % RECORD_EVERY === 0) arm.push([joint.x, joint.y, tip.x, tip.y]);
-    if (timeSec >= Math.min(decidedSec + TAIL_SEC, params.maxSec)) break;
-
+    const pose = poses[step];
+    if (!pose || timeSec >= params.maxSec) break;
     for (const pod of live) {
-      if (timeSec < pod.fromSec + 0.15 || decidedSec !== Infinity) continue;
-      const near = Math.min(vectorLength(pod.x - tip.x, pod.y - tip.y), vectorLength(pod.x - joint.x, pod.y - joint.y) + 12);
+      if (timeSec < pod.fromSec + 0.15 || hits === params.trees) continue;
+      const near = Math.min(vectorLength(pod.x - pose.tip.x, pod.y - pose.tip.y), vectorLength(pod.x - pose.joint.x, pod.y - pose.joint.y) + REACH - JOINT_REACH);
       if (near > REACH) continue;
       pod.hitSec = timeSec;
-      slowestGapSec = Math.max(slowestGapSec, timeSec - lastHitSec);
-      lastHitSec = timeSec;
-      const place = plant(trees, rng);
-      trees.push({ ...place, kind: rng.int(0, 5), size: rng.range(0.85, 1.2), fromX: pod.x, fromY: pod.y, hitSec: timeSec });
-      events.push({ timeSec, type: "note", x: pod.x, y: pod.y, intensity: 0.9, value: trees.length % 12 });
-      events.push({ timeSec: timeSec + SEED_FALL_SEC, type: "spawn", ...place, intensity: 0.5 });
-      if (trees.length === params.trees) {
-        decidedSec = timeSec + SEED_FALL_SEC + 0.1;
-        events.push({ timeSec: decidedSec, type: "victory", x: ISLAND.x, y: ISLAND.y, intensity: 1 });
-      } else addPod(timeSec + rng.range(0.1, 0.5));
+      hits += 1;
+      onHit(pod);
+      if (hits < params.trees) addPod(timeSec + rng.range(0.1, 0.5));
     }
     live = live.filter((pod) => pod.hitSec === Infinity);
-    state = advance(state, STEP_SEC);
   }
+  return pods;
+}
+
+/**
+ * A chaotic double pendulum pops seed pods; every pop is a note and a tree.
+ * With the notes of a song, the pods sit where the arm will be at each one.
+ */
+export function simulateGrove(params: GroveParams, seed: string, skin: Skin): GroveResult {
+  const rng = createRng(seed);
+  const poses = swing([rng.range(2, 2.9), rng.range(2.2, 3.6), 0, 0], params.maxSec);
+  const notes = (skin.audio.song?.notes ?? []).filter(([timeSec]) => timeSec < params.maxSec - TAIL_SEC).slice(0, params.trees);
+  const followsSong = notes.length > 0;
+  const goal = followsSong ? notes.length : params.trees;
+  const trees: Tree[] = [];
+  const events: SimEvent[] = [];
+  let decidedSec = Infinity;
+  let slowestGapSec = 0;
+  let lastHitSec = 0;
+
+  const onHit = ({ x, y, hitSec: timeSec }: Pod, midi?: number): void => {
+    slowestGapSec = Math.max(slowestGapSec, timeSec - lastHitSec);
+    lastHitSec = timeSec;
+    const place = plant(trees, rng);
+    trees.push({ ...place, kind: rng.int(0, 5), size: rng.range(0.85, 1.2), fromX: x, fromY: y, hitSec: timeSec });
+    events.push({ timeSec, type: "note", x, y, intensity: 0.9, value: trees.length % 12, ...(midi === undefined ? {} : { midi }) });
+    events.push({ timeSec: timeSec + SEED_FALL_SEC, type: "spawn", ...place, intensity: 0.5 });
+    if (trees.length < goal) return;
+    decidedSec = timeSec + SEED_FALL_SEC + 0.1;
+    events.push({ timeSec: decidedSec, type: "victory", x: ISLAND.x, y: ISLAND.y, intensity: 1 });
+  };
+
+  const pods = followsSong ? placeOnNotes(poses, notes.map(([timeSec]) => timeSec), rng) : popFreely(poses, params, rng, onHit);
+  if (followsSong) pods.forEach((pod, i) => onHit(pod, notes[i]?.[1]));
+
+  const arm = new Recording(STEP_SEC * RECORD_EVERY);
+  const endSec = Math.min(decidedSec + TAIL_SEC, params.maxSec);
+  const ending = poses.findIndex((_, step) => step * STEP_SEC >= endSec);
+  poses.slice(0, ending + 1).forEach(({ joint, tip }, step) => {
+    if (step % RECORD_EVERY === 0) arm.push([joint.x, joint.y, tip.x, tip.y]);
+  });
   events.sort((a, b) => a.timeSec - b.timeSec);
+  const rushed = pods.filter((pod) => pod.hitSec - pod.fromSec < RUSHED_SEC).length;
   return {
     durationSec: (arm.length - 1) * STEP_SEC * RECORD_EVERY,
     decidedSec: Math.min(decidedSec, params.maxSec),
     events,
     winner: null,
-    stats: { finished: decidedSec !== Infinity, decidedSec: Math.min(decidedSec, params.maxSec), slowestGapSec },
-    arm, pods, trees, goal: params.trees,
+    stats: { finished: decidedSec !== Infinity, decidedSec: Math.min(decidedSec, params.maxSec), slowestGapSec, ...(followsSong ? { rushed } : {}) },
+    arm, pods, trees, goal, followsSong,
   };
 }
 
 /** Best of several candidates, so trees cover the island instead of clumping. */
-function plant(trees: readonly Tree[], rng: ReturnType<typeof createRng>): { x: number; y: number } {
+function plant(trees: readonly Tree[], rng: Rng): { x: number; y: number } {
   let best = { x: ISLAND.x, y: ISLAND.y };
   let bestGap = -1;
   for (let attempt = 0; attempt < 14; attempt += 1) {

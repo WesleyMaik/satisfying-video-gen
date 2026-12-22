@@ -3,7 +3,8 @@ import { createLayer, drawConfetti, drawGlow, drawShards, drawShockwave, drawTex
 import { fixed, glimpse, recentEvents } from "../beats";
 import { defineFormat, type Scene } from "../contract";
 import { drawHandle } from "../overlays";
-import { ARM, groveParamsSchema, ISLAND, PIVOT, SEED_FALL_SEC, simulateGrove, type GroveParams, type GroveResult } from "./simulate";
+import { groveParamsSchema, ISLAND, SEED_FALL_SEC, simulateGrove, type GroveParams, type GroveResult } from "./simulate";
+import { ARM, PIVOT } from "./swing";
 
 const PLANTS = ["deciduous-tree", "palm-tree", "evergreen-tree", "hibiscus", "cherry-blossom", "sunflower"].map((name) => `emoji/${name}.svg`);
 const FLOWER_FROM = 3;
@@ -219,17 +220,18 @@ export const grove = defineFormat<GroveParams, GroveResult>({
     theme: ["background", "arena", "accent", "font", "backdrop"],
     copy: ["title", "handle"],
     coldOpen: true,
+    song: { hit: "pod", hits: "pods" },
   },
   paramsSchema: groveParamsSchema,
   stage: { x: 0, y: 300, width: 1080, height: 1200 },
   simulate: simulateGrove,
-  score: (result) => (result.stats.finished ? 60 - Number(result.stats.slowestGapSec) * 6 - Math.abs(result.decidedSec - 36) * 1.2 : -Infinity),
+  score: (result) => (result.stats.finished ? 60 - Number(result.stats.slowestGapSec) * 6 - Number(result.stats.rushed ?? 0) * 4 - Math.abs(result.decidedSec - 36) * 1.2 : -Infinity),
   direct(result) {
     const last = result.trees.at(-1);
     if (!last) return { beats: [] };
     return {
       beats: [
-        { fromSec: last.hitSec - 0.7, toSec: last.hitSec + 0.35, speed: 0.35, zoom: 1.45, focus: fixed(last.fromX, last.fromY), spotlight: 0.25 },
+        { fromSec: last.hitSec - 0.7, toSec: last.hitSec + 0.35, speed: result.followsSong ? 1 : 0.35, zoom: 1.45, focus: fixed(last.fromX, last.fromY), spotlight: 0.25 },
       ],
       shake: { note: 2 },
       coldOpen: glimpse(result.decidedSec + 0.7, fixed(540, 1000), { text: "IT STARTED AS *SAND*" }, 1.08),
@@ -238,9 +240,9 @@ export const grove = defineFormat<GroveParams, GroveResult>({
   assets: () => [...PLANTS, POD],
   drawWorld,
   drawHud,
-  describe: () => ({
+  describe: (result) => ({
     title: "Every hit grows a tree",
-    description: "The pendulum plays Ode to Joy one collision at a time. Wait for the last tree.",
+    description: `The pendulum plays ${result.followsSong ? "the song" : "a tune"} one collision at a time. Wait for the last tree.`,
     hashtags: ["#satisfying", "#physics", "#music", "#shorts"],
   }),
 });
