@@ -36,6 +36,9 @@ const EVENT_VOICES: Record<SimEventType, { sound: string; gain: number; minGapSe
   victory: { sound: "tada", gain: 0.8, minGapSec: 1 },
 };
 
+/** Sound of a merge when neither the skin nor the spec names one. */
+export const DEFAULT_MERGE_SOUND = EVENT_VOICES.merge.sound;
+
 /** Event types that advance the public-domain melody, when one is set. */
 const MELODIC: ReadonlySet<SimEventType> = new Set(["bounce", "convert", "merge", "note", "hit"]);
 
@@ -71,6 +74,7 @@ function writeEvents(mix: StereoMix, input: SoundtrackInput, sections: readonly 
     if (event.timeSec - (lastAt.get(event.type) ?? -1) < voice.minGapSec) return;
     lastAt.set(event.type, event.timeSec);
     const spoken = event.type === "merge" ? identity.voices[event.actor ?? 0] : undefined;
+    const semitones = event.type === "merge" ? identity.pitches[event.actor ?? 0] : undefined;
     const sound = spoken ?? identity.sounds[event.type] ?? voice.sound;
     const pan = event.x === undefined ? 0 : clamp((event.x - 540) / 540, -1, 1) * 0.6;
     let midi: number;
@@ -83,7 +87,7 @@ function writeEvents(mix: StereoMix, input: SoundtrackInput, sections: readonly 
       const step = (event.actor ?? 0) * 2 + (index % 3);
       midi = chordNote(identity.root + 12, barAt(sections, event.timeSec, identity.bpm), step % 7);
     }
-    mix.add(bank.get(sound, midi), event.timeSec, voice.gain * lerp(0.55, 1, event.intensity), pan);
+    mix.add(bank.get(sound, midi, semitones), event.timeSec, voice.gain * lerp(0.55, 1, event.intensity), pan);
   });
 }
 

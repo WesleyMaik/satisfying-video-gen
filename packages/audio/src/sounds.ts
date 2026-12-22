@@ -1,3 +1,4 @@
+import { lerp } from "@sve/core";
 import { createBandpass, createLowpass, createNoise, createOscillator, midiToHz, pluckEnvelope, render, type Wave } from "./dsp";
 
 /** Renders one hit of a sound at a pitch; unpitched sounds ignore it. */
@@ -220,18 +221,33 @@ export class SoundBank {
   /** @param samples - Decoded mono files at 48 kHz, keyed by sound id. */
   constructor(private readonly samples: ReadonlyMap<string, Float32Array> = new Map()) {}
 
-  get(id: string, midi = 60): Float32Array {
-    const key = `${id}:${midi}`;
+  /**
+   * @param midi - Note for tonal built-ins; recordings and noises ignore it.
+   * @param semitones - Shift applied to any sound, like a tape played faster or slower.
+   */
+  get(id: string, midi = 60, semitones = 0): Float32Array {
+    const key = `${id}:${midi}:${semitones}`;
     const cached = this.#cache.get(key);
     if (cached) return cached;
     const custom = this.samples.get(id);
     if (!custom && !isBuiltIn(id)) {
       throw new Error(`Unknown sound "${id}". Built-ins: ${SOUND_IDS.join(", ")}. Or add assets/sfx/${id}.wav`);
     }
-    const samples = normalized(custom ?? SOUNDS[id as SoundId](midi));
+    const samples = shifted(normalized(custom ?? SOUNDS[id as SoundId](midi)), semitones);
     this.#cache.set(key, samples);
     return samples;
   }
+}
+
+/** Resamples, so a lower pitch also lasts longer. */
+function shifted(samples: Float32Array, semitones: number): Float32Array {
+  if (semitones === 0) return samples;
+  const rate = 2 ** (semitones / 12);
+  return Float32Array.from({ length: Math.floor(samples.length / rate) }, (_, index) => {
+    const at = index * rate;
+    const before = Math.floor(at);
+    return lerp(samples[before] ?? 0, samples[before + 1] ?? 0, at - before);
+  });
 }
 
 /** Scales to unit peak so mix gains mean the same for every sound. */

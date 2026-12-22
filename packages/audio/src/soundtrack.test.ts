@@ -43,6 +43,22 @@ test("each ladder step speaks with its own voice, and an empty one keeps the mer
   assert.notDeepEqual(merge(2, voices), merge(2, []));
 });
 
+test("a pitch shifts one ladder step, for built-ins and recordings alike", () => {
+  const recording = new Map([["mine", Float32Array.from({ length: 4800 }, (_, i) => Math.sin(i / 20))]]);
+  const bank = new SoundBank(recording);
+  assert.equal(bank.get("mine", 60, -12).length, 9600);
+  assert.equal(bank.get("mine", 60, 12).length, 2400);
+  const merge = (actor: number, pitches: number[]) =>
+    renderSoundtrack({
+      events: [{ timeSec: 0.5, type: "merge", actor, intensity: 1 }],
+      cues: [],
+      durationSec: 2,
+      identity: audioSchema.parse({ music: "none", pitches }),
+    }).left;
+  assert.notDeepEqual(merge(1, [0, -5]), merge(1, []));
+  assert.deepEqual(merge(2, [0, -5]), merge(2, []));
+});
+
 test("every built-in sound is finite and audible", () => {
   const bank = new SoundBank();
   for (const id of SOUND_IDS) {

@@ -66,6 +66,8 @@ export const audioSchema = z.object({
   sounds: z.partialRecord(z.enum(SOUND_EVENTS), z.string()).default({}),
   /** Sound of merging into each ladder step, by position; `null` keeps `sounds.merge`. */
   voices: z.array(z.string().nullable()).default([]),
+  /** Semitones added to the sound of merging into each ladder step, by position. */
+  pitches: z.array(z.number().int().min(-24).max(24)).default([]),
   /** Meme stingers on dramatic moments; any sound id. */
   memes: z
     .object({

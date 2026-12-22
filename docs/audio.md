@@ -15,6 +15,8 @@ third-party rights. Sources: `packages/audio/src`.
 - **Voices** (`audio.voices`): one sound id per ladder step, first to last, for
   `evolve` and `merge`. Without it, `evolve` shouts lower at each form. To use
   recordings, add `assets/sfx/form-1.wav` and so on and list their names.
+- **Pitches** (`audio.pitches`): semitones per ladder step, -24 to 24, on top of
+  whatever sound plays there. A lower pitch also lasts longer.
 - **Tension.** Beats with `tension` duck and filter the music and add a
   heartbeat, a riser and an impact.
 
