@@ -89,7 +89,7 @@ function SeedFinder() {
   const [running, setRunning] = useState<AbortController | null>(null);
   const controller = useRef<AbortController | null>(null);
   // Results belong to the rules they were tried with.
-  const rules = JSON.stringify([document.spec.format, document.spec.params, document.spec.coldOpen, document.spec.clock, document.skin.factions]);
+  const rules = JSON.stringify([document.spec.format, document.spec.params, document.spec.coldOpen, document.spec.clock, document.skin.factions, asObject(document.spec.audio).song]);
   const contenders = useMemo(() => {
     const parsed = parseDocument(document);
     if (!parsed.ok) return [];

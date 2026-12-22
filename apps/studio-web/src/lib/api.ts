@@ -1,6 +1,7 @@
-import type { LibraryData, RenderTask, SaveRequest, SaveResult, SoundFile, UploadedImage } from "@sve/studio-server/types";
+import type { SongAnalysis } from "@sve/audio";
+import type { LibraryData, RenderTask, SaveRequest, SaveResult, SongFile, SoundFile, UploadedImage } from "@sve/studio-server/types";
 
-export type { LibraryData, OutputFile, RenderTask, SaveResult, SkinEntry, SoundFile, UploadedImage, VideoEntry } from "@sve/studio-server/types";
+export type { LibraryData, OutputFile, RenderTask, SaveResult, SkinEntry, SongFile, SoundFile, UploadedImage, VideoEntry } from "@sve/studio-server/types";
 
 /** Carries the server's message, and the code that tells the UI how to help. */
 export class ApiError extends Error {
@@ -52,6 +53,8 @@ export const api = {
   audio: (spec: unknown, skin: unknown, signal: AbortSignal) => request<{ url: string }>("/api/audio", json("POST", { spec, skin }, signal)),
   uploadImage: (skinId: string, form: UploadForm) => request<UploadedImage>(`/api/skins/${skinId}/images`, upload(form)),
   uploadSound: (form: UploadForm) => request<SoundFile>("/api/sounds", upload(form)),
+  uploadSong: (form: UploadForm) => request<SongFile>("/api/songs", upload(form)),
+  songAnalysis: (id: string) => request<SongAnalysis>(`/api/songs/${encodeURIComponent(id)}/analysis`),
   render: (id: string, draft: boolean) => request<RenderTask>("/api/renders", json("POST", { id, draft })),
   cancelRender: (id: string) => request<unknown>(`/api/renders/${id}`, { method: "DELETE" }),
   clearRenders: () => request<unknown>("/api/renders/clear", { method: "POST" }),

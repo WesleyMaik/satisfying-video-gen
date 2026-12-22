@@ -1,3 +1,4 @@
+import type { SongAnalysis } from "@sve/audio";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
@@ -9,7 +10,7 @@ import { messageOf, StudioError } from "./errors";
 import { resolveInside, serveFile, statOrNull } from "./files";
 import type { RenderQueue } from "./render-queue";
 import { idSchema, type StudioPaths, type StudioStore } from "./store";
-import { IMAGE_LIMIT_BYTES, saveImage, saveSound, SOUND_LIMIT_BYTES, type Upload } from "./uploads";
+import { IMAGE_LIMIT_BYTES, saveImage, saveSong, saveSound, SONG_LIMIT_BYTES, SOUND_LIMIT_BYTES, type Upload } from "./uploads";
 
 const KEPT_PREVIEWS = 20;
 const FORM_OVERHEAD_BYTES = 64 * 1024;
@@ -20,6 +21,8 @@ export interface AppOptions {
   queue: RenderQueue;
   /** Writes the soundtrack of a spec and its skin to a WAV file. */
   writeAudio: (spec: unknown, skin: unknown, output: string, signal: AbortSignal) => Promise<void>;
+  /** Analyzes a song file. */
+  listen: (file: string) => Promise<SongAnalysis>;
   engineStamp: () => string;
   /** `host:port` values the Studio is served from. */
   allowedHosts: readonly string[];
@@ -44,7 +47,7 @@ async function readUpload(form: unknown): Promise<Upload> {
 const limit = (maxSize: number) =>
   bodyLimit({ maxSize, onError: (c) => c.json({ error: `The upload is larger than ${Math.floor(maxSize / 1024 / 1024)} MB` }, 413) });
 
-export function createApp({ paths, store, queue, writeAudio, engineStamp, allowedHosts }: AppOptions) {
+export function createApp({ paths, store, queue, writeAudio, listen, engineStamp, allowedHosts }: AppOptions) {
   const studioDir = join(paths.out, ".studio");
   const audioDir = join(studioDir, "audio");
   const temporary = join(studioDir, "tmp");
@@ -53,8 +56,22 @@ export function createApp({ paths, store, queue, writeAudio, engineStamp, allowe
   const audioKey = (spec: unknown, skin: unknown): string => {
     // Text never changes the sound, and it is what gets edited most.
     const { copy: _text, ...run } = z.record(z.string(), z.unknown()).parse(spec);
-    const samples = store.sounds().map(({ file }) => [file, statSync(join(paths.assets, "sfx", file)).mtimeMs]);
+    const stamps = (folder: string, files: { file: string }[]) => files.map(({ file }) => [file, statSync(join(paths.assets, folder, file)).mtimeMs]);
+    const samples = [stamps("sfx", store.sounds()), stamps("music", store.songs())];
     return createHash("sha1").update(JSON.stringify([run, skin, samples, engineStamp()])).digest("hex");
+  };
+
+  const analyses = new Map<string, Promise<SongAnalysis>>();
+  /** A song is heard once per version of its file; a failure may be tried again. */
+  const analysisOf = (id: string): Promise<SongAnalysis> => {
+    const song = store.songs().find((entry) => entry.id === id);
+    if (!song) throw new StudioError(`Unknown song "${id}"`, 404);
+    const path = resolveInside(join(paths.assets, "music"), song.file);
+    const key = `${song.file}:${statSync(path).mtimeMs}`;
+    const known = analyses.get(key) ?? listen(path);
+    analyses.set(key, known);
+    known.catch(() => analyses.delete(key));
+    return known;
   };
 
   const prunePreviews = (): void => {
@@ -120,6 +137,10 @@ export function createApp({ paths, store, queue, writeAudio, engineStamp, allowe
     .post("/api/sounds", limit(SOUND_LIMIT_BYTES + FORM_OVERHEAD_BYTES), async (c) =>
       c.json(await saveSound(paths.assets, temporary, await readUpload(await c.req.parseBody())), 201),
     )
+    .post("/api/songs", limit(SONG_LIMIT_BYTES + FORM_OVERHEAD_BYTES), async (c) =>
+      c.json(await saveSong(paths.assets, temporary, await readUpload(await c.req.parseBody())), 201),
+    )
+    .get("/api/songs/:id/analysis", async (c) => c.json(await analysisOf(c.req.param("id"))))
     .post("/api/renders", async (c) => {
       const { id, draft } = renderSchema.parse(await c.req.json());
       const video = store.video(id);

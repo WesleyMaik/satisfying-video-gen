@@ -2,7 +2,7 @@ import { Upload04Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { SpriteSpec } from "@sve/skins";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { api, messageOf, type UploadForm } from "../lib/api";
+import { api, messageOf, type SoundFile, type UploadForm } from "../lib/api";
 import { slugOf } from "../lib/document";
 import { useEditor } from "../lib/editor-context";
 import { Button } from "../ui/button";
@@ -139,34 +139,62 @@ export function UploadImageDialog({ open, onOpenChange, skinId, suggestedName, o
   );
 }
 
-export function UploadSoundDialog() {
+function UploadAudioDialog({ trigger, title, description, send, onUploaded }: {
+  trigger: string;
+  title: string;
+  description: string;
+  send: (form: UploadForm) => Promise<SoundFile>;
+  onUploaded: (file: SoundFile) => void;
+}) {
   const { refresh } = useEditor();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="secondary" />}>
         <HugeiconsIcon icon={Upload04Icon} strokeWidth={2} />
-        Upload a sound
+        {trigger}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-heading">Upload a sound effect</DialogTitle>
-          <DialogDescription>
-            wav, mp3, ogg, flac or m4a, up to 20 seconds and 10 MB. Every video can use it. Music from other people is not accepted.
-          </DialogDescription>
+          <DialogTitle className="font-heading">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <UploadFields
           accept=".wav,.mp3,.ogg,.flac,.m4a"
           suggestedName=""
-          submitLabel="Upload sound"
+          submitLabel="Upload"
           onSubmit={async (form) => {
-            const sound = await api.uploadSound(form);
+            const file = await send(form);
             refresh();
             setOpen(false);
-            toast.add({ title: `Sound “${sound.id}” added`, description: "Pick it in any list of the Sound section.", type: "success" });
+            onUploaded(file);
           }}
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function UploadSoundDialog() {
+  return (
+    <UploadAudioDialog
+      trigger="Upload a sound"
+      title="Upload a sound effect"
+      description="wav, mp3, ogg, flac or m4a, up to 20 seconds and 10 MB. Every video can use it."
+      send={api.uploadSound}
+      onUploaded={({ id }) => toast.add({ title: `Sound “${id}” added`, description: "Pick it in any list of the Sound section.", type: "success" })}
+    />
+  );
+}
+
+export function UploadSongDialog({ onUploaded }: { onUploaded: (id: string) => void }) {
+  return (
+    <UploadAudioDialog
+      trigger="Upload a song"
+      title="Upload a background song"
+      description="wav, mp3, ogg, flac or m4a, from 5 seconds to 10 minutes and up to 60 MB. Use songs you may publish: platforms can mute or block a video for its music."
+      send={api.uploadSong}
+      onUploaded={({ id }) => onUploaded(id)}
+    />
   );
 }

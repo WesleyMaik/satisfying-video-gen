@@ -3,6 +3,7 @@ import type { SeedReport } from "@sve/formats";
 export type JobRequest =
   | { type: "check"; items: { spec: unknown; skin: unknown }[] }
   | { type: "audio"; spec: unknown; skin: unknown; output: string }
+  | { type: "listen"; file: string }
   | { type: "render"; videoId: string; fps: number };
 
 export type JobMessage = JobRequest | { type: "cancel" };

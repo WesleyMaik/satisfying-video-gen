@@ -38,6 +38,7 @@ const app = createApp({
   store,
   queue,
   writeAudio: (spec, skin, output, signal) => sound.audio(spec, skin, output, signal),
+  listen: (file) => checks.listen(file),
   engineStamp: () => engineStamp,
   allowedHosts: [API_PORT, UI_PORT].flatMap((port) => [`${HOST}:${port}`, `localhost:${port}`]),
 });

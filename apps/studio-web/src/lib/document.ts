@@ -33,7 +33,7 @@ export function parseDocument(document: VideoDocument): ParseResult {
 
 /** Everything that changes the simulation or the edit; text and theme do not. */
 export const runKeyOf = ({ spec, skin }: ParsedDocument): string =>
-  JSON.stringify([spec.format, spec.seed, spec.params, spec.coldOpen, spec.clock, skin.factions]);
+  JSON.stringify([spec.format, spec.seed, spec.params, spec.coldOpen, spec.clock, skin.factions, spec.audio.song ?? skin.audio.song]);
 
 /** Why a video cannot be published yet; the server applies the same rule. */
 export function publishProblem({ score, videoSec }: SeedReport): string | null {

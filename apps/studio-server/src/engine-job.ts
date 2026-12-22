@@ -2,7 +2,7 @@ import { makeCancelSignal } from "@remotion/renderer";
 import { openSpec, renderVideo } from "@sve/cli/produce";
 import { deliveryProblems, measureDelivery } from "@sve/cli/qa";
 import { createRenderer } from "@sve/cli/renderer";
-import { writeSoundtrack } from "@sve/cli/soundtrack";
+import { listenTo, writeSoundtrack } from "@sve/cli/soundtrack";
 import { loadSpec, renderRunDir } from "@sve/cli/workspace";
 import { dressSkin, getFormat, videoSpecSchema } from "@sve/formats";
 import { parseSkin } from "@sve/skins";
@@ -90,6 +90,8 @@ async function run(request: JobRequest, emit: (event: RenderEvent) => void): Pro
       writeSoundtrack(format.open(parsed, dressed), dressed.audio, request.output);
       return null;
     }
+    case "listen":
+      return listenTo(request.file);
     case "render":
       return render(request.videoId, request.fps, emit);
   }

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { createWorkspace } from "./testing";
-import { inspectSvg, saveImage, saveSound } from "./uploads";
+import { inspectSvg, saveImage, saveSong, saveSound } from "./uploads";
 
 let workspace: ReturnType<typeof createWorkspace>;
 let assets: string;
@@ -74,6 +74,15 @@ test("an effect is stored once, under a name of its own", async () => {
   const mp3 = media(["-i", "sine=440:d=0.3", "-f", "mp3"]);
   await assert.rejects(saveSound(assets, temporary, upload("x.mp3", mp3, "goal")), /already exists/);
   await assert.rejects(saveSound(assets, temporary, upload("x.mp3", mp3, "airhorn")), /built-in/);
+});
+
+test("a song is longer than an effect and has a folder of its own", async () => {
+  const mp3 = media(["-i", "sine=440:d=25", "-f", "mp3"]);
+  assert.deepEqual(await saveSong(assets, temporary, upload("My Song.mp3", mp3, "my-song")), { id: "my-song", file: "my-song.mp3" });
+  assert.ok(existsSync(join(assets, "music/my-song.mp3")));
+  await assert.rejects(saveSong(assets, temporary, upload("x.mp3", mp3, "my-song")), /already exists/);
+  await assert.rejects(saveSong(assets, temporary, upload("x.wav", media(["-i", "sine=440:d=1", "-f", "wav"]), "blip")), /at least 5s/);
+  await assert.rejects(saveSong(assets, temporary, upload("x.mp3", "#EXTM3U", "list")), /decoded/);
 });
 
 test("disguised, long and unknown sounds are refused and leave nothing behind", async () => {

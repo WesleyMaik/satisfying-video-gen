@@ -10,7 +10,7 @@ import { messageOf, StudioError } from "./errors";
 import { resolveInside, statOrNull } from "./files";
 import { formatJson } from "./format-json";
 import type { CheckOutcome } from "./job-protocol";
-import type { LibraryData, OutputFile, SaveRequest, SaveResult, SkinEntry, SoundFile, VideoEntry } from "./types";
+import type { LibraryData, OutputFile, SaveRequest, SaveResult, SkinEntry, SongFile, SoundFile, VideoEntry } from "./types";
 
 export interface StudioPaths {
   specs: string;
@@ -68,6 +68,7 @@ export class StudioStore {
       videos: [...ids].map((id) => this.video(id)).sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)),
       skins: namesIn(skins, /\.json$/).map((file) => this.#skin(stem(file))),
       sounds: this.sounds(),
+      songs: this.songs(),
       sprites: { emoji: namesIn(join(assets, "emoji"), /\.svg$/).map(stem), flags: namesIn(join(assets, "flags"), /\.svg$/).map(stem) },
       engineStamp,
     };
@@ -75,6 +76,10 @@ export class StudioStore {
 
   sounds(): SoundFile[] {
     return namesIn(join(this.#paths.assets, "sfx"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
+  }
+
+  songs(): SongFile[] {
+    return namesIn(join(this.#paths.assets, "music"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
   }
 
   video(id: string): VideoEntry {

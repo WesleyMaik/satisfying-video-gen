@@ -1,3 +1,4 @@
+import type { SongAnalysis } from "@sve/audio";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +12,7 @@ const HOST = "127.0.0.1:5274";
 let workspace: ReturnType<typeof createWorkspace>;
 let app: ReturnType<typeof createApp>;
 let audioRuns = 0;
+const heard: string[] = [];
 
 before(() => {
   workspace = createWorkspace();
@@ -26,7 +28,11 @@ before(() => {
     mkdirSync(join(paths.out, ".studio/audio"), { recursive: true });
     writeFileSync(output, "0123456789");
   };
-  app = createApp({ paths, store, queue, writeAudio, engineStamp: () => "1", allowedHosts: [HOST] });
+  const listen = async (file: string): Promise<SongAnalysis> => {
+    heard.push(file);
+    return { durationSec: 10, bpm: 120, root: 57, beats: [], onsets: [], suggestedSec: 0 };
+  };
+  app = createApp({ paths, store, queue, writeAudio, listen, engineStamp: () => "1", allowedHosts: [HOST] });
 });
 after(() => workspace.dispose());
 
@@ -53,6 +59,15 @@ test("uploads need only a file and a safe name", async () => {
   assert.equal((await send("duel", {})).status, 400);
   assert.equal((await send("duel", { name: "hero" })).status, 201);
   assert.ok(existsSync(join(workspace.paths.assets, "characters/duel/hero.svg")));
+});
+
+test("a song is analyzed once, and only by a name in the library", async () => {
+  mkdirSync(join(workspace.paths.assets, "music"), { recursive: true });
+  writeFileSync(join(workspace.paths.assets, "music", "Tune 1.mp3"), "x");
+  assert.equal((await call("/api/songs/Tune%201/analysis")).status, 200);
+  assert.equal((await call("/api/songs/Tune%201/analysis")).status, 200);
+  assert.deepEqual(heard, [join(workspace.paths.assets, "music", "Tune 1.mp3")]);
+  assert.equal((await call("/api/songs/..%2F..%2Fsecret/analysis")).status, 404);
 });
 
 test("an upload over the limit is refused", async () => {

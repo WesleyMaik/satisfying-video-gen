@@ -50,10 +50,14 @@ export interface UploadedImage {
   height: number;
 }
 
+/** A song in `assets/music`. */
+export type SongFile = SoundFile;
+
 export interface LibraryData {
   videos: VideoEntry[];
   skins: SkinEntry[];
   sounds: SoundFile[];
+  songs: SongFile[];
   /** Emoji and flag names available as sprites. */
   sprites: { emoji: string[]; flags: string[] };
   /** Changes when engine code changes; keys cached thumbnails. */

@@ -1,4 +1,4 @@
-import { SOUND_IDS } from "@sve/audio";
+import { MIN_PART_SEC, SOUND_IDS } from "@sve/audio";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -6,14 +6,16 @@ import { dirname, extname, join, parse } from "node:path";
 import { SaxesParser } from "saxes";
 import { StudioError } from "./errors";
 import { resolveInside } from "./files";
-import type { SoundFile, UploadedImage } from "./types";
+import type { SongFile, SoundFile, UploadedImage } from "./types";
 
 export const IMAGE_LIMIT_BYTES = 5 * 1024 * 1024;
 export const SOUND_LIMIT_BYTES = 10 * 1024 * 1024;
-/** Effects are short; anything longer is music, which the project does not accept. */
+export const SONG_LIMIT_BYTES = 60 * 1024 * 1024;
+/** Effects are short; anything longer is a song. */
 const SOUND_LIMIT_SEC = 20;
+const SONG_LIMIT_SEC = 600;
 const IMAGE_LIMIT_PX = 4096;
-const SAMPLE_RATE = 48_000;
+const CHECK_RATE = 8_000;
 
 export interface Upload {
   /** Chosen base name, already checked against `idSchema`. */
@@ -138,27 +140,61 @@ function decodeUtf8(bytes: Buffer): string {
 
 const DEMUXERS: Record<string, string> = { ".wav": "wav", ".mp3": "mp3", ".ogg": "ogg", ".flac": "flac", ".m4a": "mov" };
 
-/** Checks a sound and stores it in `assets/sfx`. */
-export async function saveSound(assets: string, temporary: string, upload: Upload): Promise<SoundFile> {
-  const folder = join(assets, "sfx");
+interface AudioRules {
+  /** Folder in `assets/`. */
+  folder: string;
+  limitBytes: number;
+  minSec: number;
+  maxSec: number;
+  tooShort: string;
+  tooLong: string;
+}
+
+/** Checks an audio file by decoding it, then stores it under a name of its own. */
+async function saveAudio(assets: string, temporary: string, upload: Upload, rules: AudioRules): Promise<SoundFile> {
+  const folder = join(assets, rules.folder);
   const extension = extname(upload.fileName).toLowerCase();
   const demuxer = DEMUXERS[extension];
   if (!demuxer) return refuse("Use a wav, mp3, ogg, flac or m4a file");
-  if (upload.bytes.length > SOUND_LIMIT_BYTES) refuse("The sound is larger than 10 MB");
+  if (upload.bytes.length > rules.limitBytes) refuse(`The file is larger than ${rules.limitBytes / 1024 / 1024} MB`);
   const { name } = upload;
-  // The engine finds sounds by name alone, so either clash would change other videos.
-  if ((SOUND_IDS as readonly string[]).includes(name)) throw new StudioError(`"${name}" is a built-in sound. Choose another name.`, 409);
   mkdirSync(folder, { recursive: true });
+  // The engine finds audio by name alone, so a clash would change other videos.
   if (readdirSync(folder).some((file) => extname(file) !== ".md" && parse(file).name.toLowerCase() === name)) {
-    throw new StudioError(`A sound named "${name}" already exists. Choose another name.`, 409);
+    throw new StudioError(`"${name}" already exists. Choose another name.`, 409);
   }
+  // Enough to know the length; the engine decodes at full quality later.
   const samples = await withTemporary(temporary, upload.bytes, extension, (path) =>
-    decode(path, demuxer, ["-vn", "-ac", "1", "-ar", String(SAMPLE_RATE), "-t", String(SOUND_LIMIT_SEC + 1), "-f", "f32le"]),
+    decode(path, demuxer, ["-vn", "-ac", "1", "-ar", String(CHECK_RATE), "-t", String(rules.maxSec + 1), "-f", "s16le"]),
   );
-  const seconds = samples.length / 4 / SAMPLE_RATE;
-  if (seconds < 0.005) refuse("The sound is empty");
-  if (seconds > SOUND_LIMIT_SEC) refuse(`Effects last up to ${SOUND_LIMIT_SEC}s. Music comes from the built-in beds.`);
+  const seconds = samples.length / 2 / CHECK_RATE;
+  if (seconds < rules.minSec) refuse(rules.tooShort);
+  if (seconds > rules.maxSec) refuse(rules.tooLong);
   const file = `${name}${extension}`;
   writeFileSync(resolveInside(folder, file), upload.bytes, { flag: "wx" });
   return { id: name, file };
 }
+
+/** Checks a sound effect and stores it in `assets/sfx`. */
+export async function saveSound(assets: string, temporary: string, upload: Upload): Promise<SoundFile> {
+  if ((SOUND_IDS as readonly string[]).includes(upload.name)) throw new StudioError(`"${upload.name}" is a built-in sound. Choose another name.`, 409);
+  return saveAudio(assets, temporary, upload, {
+    folder: "sfx",
+    limitBytes: SOUND_LIMIT_BYTES,
+    minSec: 0.005,
+    maxSec: SOUND_LIMIT_SEC,
+    tooShort: "The sound is empty",
+    tooLong: `Effects last up to ${SOUND_LIMIT_SEC}s. Upload it as a song instead.`,
+  });
+}
+
+/** Checks a song and stores it in `assets/music`. */
+export const saveSong = (assets: string, temporary: string, upload: Upload): Promise<SongFile> =>
+  saveAudio(assets, temporary, upload, {
+    folder: "music",
+    limitBytes: SONG_LIMIT_BYTES,
+    minSec: MIN_PART_SEC,
+    maxSec: SONG_LIMIT_SEC,
+    tooShort: `A song needs at least ${MIN_PART_SEC}s`,
+    tooLong: `Songs last up to ${SONG_LIMIT_SEC / 60} minutes`,
+  });

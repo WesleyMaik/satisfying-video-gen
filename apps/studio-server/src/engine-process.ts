@@ -1,3 +1,4 @@
+import type { SongAnalysis } from "@sve/audio";
 import { execFile, fork, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { StudioError } from "./errors";
@@ -22,6 +23,10 @@ export class EngineProcess {
 
   async audio(spec: unknown, skin: unknown, output: string, signal?: AbortSignal): Promise<void> {
     await this.#enqueue({ type: "audio", spec, skin, output }, { timeoutMs: 120_000, signal });
+  }
+
+  listen(file: string): Promise<SongAnalysis> {
+    return this.#enqueue({ type: "listen", file }, { timeoutMs: 120_000 }) as Promise<SongAnalysis>;
   }
 
   render(videoId: string, fps: number, onEvent: (event: RenderEvent) => void): Promise<RenderOutcome> {

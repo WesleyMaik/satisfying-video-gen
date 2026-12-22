@@ -75,7 +75,7 @@ function Editor({ entry, library, onReload }: { entry: VideoEntry; library: Libr
   const preview = usePreview(document);
   const { video } = preview;
   const save = useAutosave({ entry, document, preview, library, onSaved: refresh });
-  const soundFiles = useMemo(() => library.sounds.map(({ file }) => file).join(), [library.sounds]);
+  const soundFiles = useMemo(() => [...library.sounds, ...library.songs].map(({ file }) => file).join(), [library.sounds, library.songs]);
   const soundtrack = useSoundtrack(video, soundFiles);
   const [mode, setMode] = useState<Mode>("video");
   const [startSec, setStartSec] = useState(0);
