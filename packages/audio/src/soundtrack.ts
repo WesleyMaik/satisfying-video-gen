@@ -5,6 +5,7 @@ import { StereoMix } from "./dsp";
 import { barAt, automate, writeMusic, type Section } from "./music";
 import { chordNote, MELODIES, pentatonic } from "./harmony";
 import { addReverb, master } from "./master";
+import { writeSong, type SongAudio } from "./song-bed";
 import { SoundBank } from "./sounds";
 
 export interface SoundtrackInput {
@@ -15,6 +16,8 @@ export interface SoundtrackInput {
   identity: AudioIdentity;
   /** User samples that extend or replace built-in sounds. */
   samples?: ReadonlyMap<string, Float32Array>;
+  /** Recording named by `identity.song`. */
+  song?: SongAudio;
 }
 
 /** How each event type sounds unless the skin says otherwise. */
@@ -42,6 +45,10 @@ export const DEFAULT_MERGE_SOUND = EVENT_VOICES.merge.sound;
 /** Event types that advance the public-domain melody, when one is set. */
 const MELODIC: ReadonlySet<SimEventType> = new Set(["bounce", "convert", "merge", "note", "hit"]);
 
+/** The song already plays this note; the effect only marks who hit it. */
+const DOUBLED_NOTE_GAIN = 0.6;
+const SONG_FADE_SEC = 1.6;
+
 /** Splits the edit into musical sections: each payoff restarts the bar grid. */
 export function sectionsOf(cues: readonly Cue[], endSec: number): Section[] {
   const rewind = cues.find((cue) => cue.type === "rewind");
@@ -67,7 +74,9 @@ export function sectionsOf(cues: readonly Cue[], endSec: number): Section[] {
 function writeEvents(mix: StereoMix, input: SoundtrackInput, sections: readonly Section[], bank: SoundBank): void {
   const { events, identity } = input;
   const lastAt = new Map<SimEventType, number>();
-  const melody = identity.melody ? MELODIES[identity.melody] : undefined;
+  const { song } = identity;
+  const root = song?.root ?? identity.root;
+  const melody = identity.melody && !song ? MELODIES[identity.melody] : undefined;
   let melodyStep = 0;
   events.forEach((event, index) => {
     const voice = EVENT_VOICES[event.type];
@@ -78,21 +87,25 @@ function writeEvents(mix: StereoMix, input: SoundtrackInput, sections: readonly 
     const sound = spoken ?? identity.sounds[event.type] ?? voice.sound;
     const pan = event.x === undefined ? 0 : clamp((event.x - 540) / 540, -1, 1) * 0.6;
     let midi: number;
-    if (melody && MELODIC.has(event.type)) {
-      midi = melody[melodyStep % melody.length] ?? identity.root;
+    if (event.midi !== undefined) {
+      midi = event.midi;
+    } else if (melody && MELODIC.has(event.type)) {
+      midi = melody[melodyStep % melody.length] ?? root;
       melodyStep += 1;
     } else if (event.type === "note" || event.type === "merge") {
-      midi = pentatonic(identity.root + 12, Math.round(event.value ?? 0));
+      midi = pentatonic(root + 12, Math.round(event.value ?? 0));
     } else {
       const step = (event.actor ?? 0) * 2 + (index % 3);
-      midi = chordNote(identity.root + 12, barAt(sections, event.timeSec, identity.bpm), step % 7);
+      // A song has chords of its own; only its scale is known.
+      midi = song ? pentatonic(root + 12, step % 5) : chordNote(root + 12, barAt(sections, event.timeSec, identity.bpm), step % 7);
     }
-    mix.add(bank.get(sound, midi, semitones), event.timeSec, voice.gain * lerp(0.55, 1, event.intensity), pan);
+    mix.add(bank.get(sound, midi, semitones), event.timeSec, voice.gain * lerp(0.55, 1, event.intensity) * (event.midi === undefined ? 1 : DOUBLED_NOTE_GAIN), pan);
   });
 }
 
 function writeCues(mix: StereoMix, input: SoundtrackInput, bank: SoundBank): void {
-  const { memes, root } = input.identity;
+  const { memes, song } = input.identity;
+  const root = song?.root ?? input.identity.root;
   for (const cue of input.cues) {
     switch (cue.type) {
       case "hook":
@@ -137,10 +150,16 @@ export function renderSoundtrack(input: SoundtrackInput): StereoMix {
     Math.max(0, ...tensions.map((cue) => envelope(timeSec, cue.fromSec - 0.1, cue.toSec + 0.02, 0.35, 0.02)));
 
   const music = new StereoMix(durationSec);
-  writeMusic(music, identity, sections, bank);
+  if (identity.song) {
+    if (!input.song) throw new Error(`The song "${identity.song.id}" is not in assets/music. Add the file or choose another music.`);
+    const rewind = cues.find((cue) => cue.type === "rewind");
+    writeSong(music, input.song, identity.song, { startSec: rewind?.toSec ?? 0, hookSec: rewind?.fromSec ?? 0, victorySec });
+  } else writeMusic(music, identity, sections, bank);
+  const fadeSec = identity.song ? Math.max(0, durationSec - SONG_FADE_SEC) : victorySec;
+  const fadeEndSec = identity.song ? durationSec : victorySec + 0.25;
   automate(
     music,
-    (timeSec) => lerp(1, 0.22, pressureAt(timeSec)) * (1 - progress(timeSec, victorySec, victorySec + 0.25)),
+    (timeSec) => lerp(1, 0.22, pressureAt(timeSec)) * (1 - progress(timeSec, fadeSec, fadeEndSec)),
     (timeSec) => lerp(18_000, 420, pressureAt(timeSec)),
   );
 
@@ -149,7 +168,7 @@ export function renderSoundtrack(input: SoundtrackInput): StereoMix {
   writeCues(mix, input, bank);
   if (victorySec < durationSec) {
     [0, 1, 2, 3, 4].forEach((step) => {
-      mix.add(bank.get("bell", pentatonic(identity.root + 12, step * 2)), victorySec + 0.1 + step * 0.09, 0.34, (step - 2) * 0.25);
+      mix.add(bank.get("bell", pentatonic((identity.song?.root ?? identity.root) + 12, step * 2)), victorySec + 0.1 + step * 0.09, 0.34, (step - 2) * 0.25);
     });
   }
   addReverb(mix, 0.16);

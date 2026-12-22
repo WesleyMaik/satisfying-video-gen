@@ -34,6 +34,8 @@ export interface SimEvent {
   target?: number;
   /** Format-specific number, for example a merge tier or note index. */
   value?: number;
+  /** Exact pitch, when the event plays a note of a song. */
+  midi?: number;
   label?: string;
 }
 

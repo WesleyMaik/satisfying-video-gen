@@ -1,3 +1,4 @@
+import { cutSong } from "@sve/audio";
 import { dressSkin, FORMATS, videoSpecSchema, type SeedReport, type VideoSpec } from "@sve/formats";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import { openSpec, renderVideo } from "./produce";
 import { reportDelivery } from "./qa";
 import { createRenderer, type Renderer } from "./renderer";
 import { tileImages } from "./sheet";
-import { writeSoundtrack } from "./soundtrack";
+import { listenTo, songPath, writeSoundtrack } from "./soundtrack";
 import { AUDIO_DIR, listSkins, listSpecs, loadSkin, loadSpec, renderRunDir, SHEETS_DIR } from "./workspace";
 
 const USAGE = `Usage: npm run cli -- <command>
@@ -21,6 +22,8 @@ const USAGE = `Usage: npm run cli -- <command>
   sheet  <spec...> [--frames 24] [--from s] [--to s]
                                             contact sheet without rendering video
   audio  <spec>                             soundtrack only, as WAV
+  song   <id> [--from s]                    listens to assets/music/<id> and prints the
+                                            "song" to paste in the "audio" of a spec
   render <spec...> | --all [--draft]        finished videos with sound, then QA;
                                             each run gets its own out/videos/<date>_<time>
   qa     <file...>                          delivery check: size, length, loudness, peak
@@ -142,6 +145,15 @@ switch (command) {
   case "audio":
     console.log(renderAudio(specFromArgs()));
     break;
+  case "song": {
+    const [id] = args;
+    if (!id) throw new Error("Pass the name of a file in assets/music");
+    const analysis = listenTo(songPath(id));
+    const song = cutSong(id, analysis, values.from === undefined ? undefined : Number(values.from));
+    console.log(JSON.stringify({ song }));
+    console.error(`${analysis.durationSec.toFixed(1)}s, ${analysis.bpm.toFixed(0)} bpm, ${song.notes.length} notes from ${song.fromSec}s`);
+    break;
+  }
   case "render": {
     const runDir = renderRunDir(new Date());
     await withRenderer(selectedSpecs(), async (renderer, spec) => {

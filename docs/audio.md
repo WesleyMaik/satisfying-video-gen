@@ -1,12 +1,13 @@
 # Audio
 
-Everything is synthesized at 48 kHz from the event log, so it carries no
-third-party rights. Sources: `packages/audio/src`.
+Everything but your own files is synthesized at 48 kHz from the event log, so
+it carries no third-party rights. Sources: `packages/audio/src`.
 
 - **Events.** Each format event has a default sound; `audio.sounds` in a skin
   replaces it. Dense events are thinned and tuned to the key of the bed.
 - **Beds** (`audio.music`): `arcade`, `phonk`, `marimba`, `suspense`, `none`.
   The bar grid restarts at each payoff, so the drop lands on the hit.
+- **Songs** (`audio.song`): a recording of yours in place of the bed. See below.
 - **Melodies** (`audio.melody`): public-domain tunes advanced one note per
   collision: `ode-to-joy`, `fur-elise`, `mountain-king`, `turkish-march`,
   `canon`.
@@ -19,6 +20,22 @@ third-party rights. Sources: `packages/audio/src`.
   whatever sound plays there. A lower pitch also lasts longer.
 - **Tension.** Beats with `tension` duck and filter the music and add a
   heartbeat, a riser and an impact.
+
+## Your own song
+
+Upload it in the Studio (Sound, "Upload a song"), or put the file in
+`assets/music` and paste what `npm run cli -- song <name>` prints into the
+`audio` of a spec. `--from 42` starts at another second.
+
+`analyzeSong` finds tempo, beats, onsets and key. `cutSong` picks the liveliest
+stretch, repeats a short song on a whole bar, and chooses about 1.7 strong
+onsets per second. They are written to the spec as `notes`, so Node and the
+browser replay the same video. Effects are tuned to `root`, the opening glimpse
+plays the bars before the ending, and the melody setting is ignored.
+
+`grove` hits those notes: see `specs/formats/grove.md`. In the other games the
+song is background. A format that wants to follow it reads
+`skin.audio.song.notes` in `simulate()` and must not bend time in `direct()`.
 
 ## Sound ids
 

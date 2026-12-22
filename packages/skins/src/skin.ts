@@ -54,9 +54,32 @@ export const SOUND_EVENTS = [
   "powerup", "eliminate", "milestone", "reveal", "victory",
 ] as const;
 
+/**
+ * A recording of your own in place of the bed. Everything but `id` comes from
+ * listening to it once, so a video never depends on repeating the analysis.
+ */
+export const songSchema = z.object({
+  /** File in `assets/music` by base name. */
+  id: z.string().min(1),
+  /** Where in the recording the video starts. */
+  fromSec: z.number().min(0).default(0),
+  /** Length played before it repeats; the rest of the recording when absent. */
+  loopSec: z.number().min(1).optional(),
+  /** MIDI note that pitched effects are tuned to. */
+  root: z.number().int().min(36).max(72).optional(),
+  /** Instants after `fromSec` that the picture hits, in order, with the pitch heard there. */
+  notes: z
+    .array(z.tuple([z.number().min(0), z.number().int().min(0).max(127)]))
+    .refine((notes) => notes.every(([timeSec], i) => i === 0 || timeSec > (notes[i - 1]?.[0] ?? 0)), "notes must be in order")
+    .default([]),
+});
+export type Song = z.infer<typeof songSchema>;
+
 export const audioSchema = z.object({
   /** Sound bed under the action. */
   music: z.enum(["arcade", "phonk", "marimba", "suspense", "none"]).default("arcade"),
+  /** Replaces the bed and the melody. */
+  song: songSchema.optional(),
   bpm: z.number().min(60).max(180).default(120),
   /** MIDI note of the tonic. */
   root: z.number().int().min(36).max(72).default(57),
