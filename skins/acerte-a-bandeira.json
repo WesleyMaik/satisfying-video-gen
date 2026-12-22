@@ -1,0 +1,15 @@
+{
+  "id": "acerte-a-bandeira",
+  "name": "Guess the flag (acerte-a-bandeira)",
+  "factions": [{"id": "ink", "label": "Ink", "color": "#2b6dca", "sprite": {"kind": "ball"}}],
+  "theme": {
+    "background": ["#193857", "#dbe3ec"],
+    "arena": "#e6edf4",
+    "accent": "#e11d48",
+    "text": "#1f2937",
+    "font": "rounded",
+    "backdrop": "grid"
+  },
+  "copy": {"title": "GUESS THE FLAG", "subtitle": "color breakdown"},
+  "audio": {"music": "marimba", "bpm": 116, "root": 60, "sounds": {}, "memes": {"victory": "tada"}}
+}

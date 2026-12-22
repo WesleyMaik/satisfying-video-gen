@@ -2,10 +2,29 @@
   "id": "latte-roast",
   "name": "Latte vs Roast",
   "factions": [
-    {"id": "latte", "label": "Latte", "color": "#f3e8cc", "sprite": {"kind": "ball"}},
-    {"id": "roast", "label": "Roast", "color": "#54280f", "sprite": {"kind": "ball"}}
+    {
+      "id": "latte",
+      "label": "Latte",
+      "color": "#f3e8cc",
+      "sprite": {"kind": "ball"},
+      "eyes": {"y": 0, "spacing": 0.34, "size": 0.32}
+    },
+    {
+      "id": "roast",
+      "label": "Roast",
+      "color": "#54280f",
+      "sprite": {"kind": "ball"},
+      "eyes": {"y": 0, "spacing": 0.34, "size": 0.17}
+    }
   ],
-  "theme": {"background": ["#5f4636", "#21140c"], "arena": "#2b1a10", "accent": "#f0c14b", "text": "#ffffff", "font": "inter", "backdrop": "plain"},
+  "theme": {
+    "background": ["#5f4636", "#21140c"],
+    "arena": "#2b1a10",
+    "accent": "#f0c14b",
+    "text": "#ffffff",
+    "font": "inter",
+    "backdrop": "plain"
+  },
   "copy": {"title": "LATTE *vs* ROAST", "winner": "{winner} DOMINATES"},
   "audio": {"music": "marimba", "bpm": 118, "root": 55, "sounds": {"bounce": "kalimba"}, "memes": {"victory": "tada"}}
 }

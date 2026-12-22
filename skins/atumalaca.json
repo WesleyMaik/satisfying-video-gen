@@ -1,0 +1,64 @@
+{
+  "id": "atumalaca",
+  "name": "Hero forms (original character) (atumalaca)",
+  "factions": [
+    {
+      "id": "form-1",
+      "label": "Rookie",
+      "color": "#8f7bd6",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-1.png"}
+    },
+    {
+      "id": "form-2",
+      "label": "Spark Form",
+      "color": "#ffc21a",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-2.png"}
+    },
+    {
+      "id": "form-3",
+      "label": "Blaze Form",
+      "color": "#ff6a2a",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-3.png"}
+    },
+    {
+      "id": "form-4",
+      "label": "Frost Form",
+      "color": "#4cc4ff",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-4.png"}
+    },
+    {
+      "id": "form-5",
+      "label": "Shadow Form",
+      "color": "#a64dff",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-5.png"}
+    },
+    {
+      "id": "form-6",
+      "label": "Storm Form",
+      "color": "#ff2f55",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-6.png"}
+    },
+    {
+      "id": "form-7",
+      "label": "Ascended",
+      "color": "#8f86ff",
+      "sprite": {"kind": "image", "src": "characters/hero-forms/gohan-7.png"}
+    }
+  ],
+  "theme": {
+    "background": ["#0a1236", "#140a34"],
+    "arena": "#050514",
+    "accent": "#ffc93c",
+    "text": "#ffffff",
+    "font": "condensed",
+    "backdrop": "stars"
+  },
+  "copy": {"title": "ASCEND?", "subtitle": "CAN THE ROOKIE", "winner": "{winner}!"},
+  "audio": {
+    "music": "suspense",
+    "bpm": 128,
+    "root": 38,
+    "sounds": {"merge": "shout", "bounce": "bubble", "hit": "thud"},
+    "memes": {"victory": "meme-boom"}
+  }
+}

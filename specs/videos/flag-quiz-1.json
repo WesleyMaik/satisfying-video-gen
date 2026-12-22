@@ -2,5 +2,7 @@
   "id": "flag-quiz-1",
   "format": "flag",
   "skin": "flag-quiz",
-  "seed": "flag-1"
+  "seed": "flag-1",
+  "clock": "bar",
+  "audio": {"music": "phonk", "root": 38, "bpm": 150}
 }

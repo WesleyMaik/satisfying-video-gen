@@ -2,5 +2,6 @@
   "id": "rock-paper-scissors",
   "format": "swarm",
   "skin": "rock-paper-scissors",
-  "seed": "swarm-53"
+  "seed": "swarm-53",
+  "clock": "bar"
 }
