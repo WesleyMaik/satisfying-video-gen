@@ -1,0 +1,10 @@
+{
+  "id": "rainbow-eggs",
+  "name": "Rainbow springs",
+  "factions": [
+    {"id": "egg", "label": "Egg", "color": "#fbfbff", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.24, "size": 0.075}}
+  ],
+  "theme": {"background": ["#03031a", "#02020f"], "arena": "#03031a", "accent": "#ffd84a", "text": "#ffffff", "font": "rounded", "backdrop": "plain"},
+  "copy": {"title": "THE EGG ADDS *TWO SPRINGS*", "subtitle": "every single round trip"},
+  "audio": {"music": "none", "bpm": 120, "root": 60, "sounds": {"bounce": "kalimba"}, "memes": {"victory": "shatter"}}
+}

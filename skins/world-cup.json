@@ -1,0 +1,17 @@
+{
+  "id": "world-cup",
+  "name": "World Cup of strings",
+  "factions": [
+    {"id": "br", "label": "Brazil", "color": "#22c55e", "sprite": {"kind": "flag", "code": "br"}},
+    {"id": "ar", "label": "Argentina", "color": "#74c7ff", "sprite": {"kind": "flag", "code": "ar"}},
+    {"id": "fr", "label": "France", "color": "#3b6cff", "sprite": {"kind": "flag", "code": "fr"}},
+    {"id": "pt", "label": "Portugal", "color": "#ff3b4e", "sprite": {"kind": "flag", "code": "pt"}},
+    {"id": "de", "label": "Germany", "color": "#ffcc1c", "sprite": {"kind": "flag", "code": "de"}},
+    {"id": "es", "label": "Spain", "color": "#ff7a1a", "sprite": {"kind": "flag", "code": "es"}},
+    {"id": "jp", "label": "Japan", "color": "#ff8fb3", "sprite": {"kind": "flag", "code": "jp"}},
+    {"id": "ma", "label": "Morocco", "color": "#c02bff", "sprite": {"kind": "flag", "code": "ma"}}
+  ],
+  "theme": {"background": ["#03040c", "#03040c"], "arena": "#05060f", "accent": "#ffdf2b", "text": "#ffffff", "font": "inter", "backdrop": "plain"},
+  "copy": {"title": "WHO WILL WIN?", "subtitle": "COMMENT YOUR COUNTRY"},
+  "audio": {"music": "arcade", "bpm": 126, "root": 57, "sounds": {"bounce": "string", "cut": "slash"}, "memes": {"eliminate": "bonk", "victory": "cheer", "hook": "impact"}}
+}

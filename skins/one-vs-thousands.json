@@ -1,0 +1,11 @@
+{
+  "id": "one-vs-thousands",
+  "name": "One vs thousands",
+  "factions": [
+    {"id": "red", "label": "Red", "color": "#ff2d3f", "sprite": {"kind": "ball"}},
+    {"id": "orange", "label": "Orange", "color": "#ff9f1c", "sprite": {"kind": "ball"}}
+  ],
+  "theme": {"background": ["#000000", "#000000"], "arena": "#0b0b0d", "accent": "#ffd23f", "text": "#ffffff", "font": "montserrat", "backdrop": "plain"},
+  "copy": {"title": "PICK YOUR COLOR", "subtitle": "First through every floor wins"},
+  "audio": {"music": "suspense", "bpm": 124, "root": 53, "sounds": {"bounce": "tick", "break": "crunch", "milestone": "powerup"}, "memes": {"victory": "meme-boom"}}
+}

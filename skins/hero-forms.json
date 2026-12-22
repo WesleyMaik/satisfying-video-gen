@@ -1,0 +1,112 @@
+{
+  "id": "hero-forms",
+  "name": "Hero forms (original character)",
+  "factions": [
+    {
+      "id": "form-1",
+      "label": "Rookie",
+      "color": "#8f7bd6",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-1.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-1.svg"
+      }
+    },
+    {
+      "id": "form-2",
+      "label": "Spark Form",
+      "color": "#ffc21a",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-2.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-2.svg"
+      }
+    },
+    {
+      "id": "form-3",
+      "label": "Blaze Form",
+      "color": "#ff6a2a",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-3.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-3.svg"
+      }
+    },
+    {
+      "id": "form-4",
+      "label": "Frost Form",
+      "color": "#4cc4ff",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-4.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-4.svg"
+      }
+    },
+    {
+      "id": "form-5",
+      "label": "Shadow Form",
+      "color": "#a64dff",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-5.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-5.svg"
+      }
+    },
+    {
+      "id": "form-6",
+      "label": "Storm Form",
+      "color": "#ff2f55",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-6.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-6.svg"
+      }
+    },
+    {
+      "id": "form-7",
+      "label": "Ascended",
+      "color": "#8f86ff",
+      "sprite": {
+        "kind": "image",
+        "src": "characters/hero/hero-7.svg",
+        "license": "Original artwork, project-owned",
+        "source": "assets/characters/hero/hero-7.svg"
+      }
+    }
+  ],
+  "theme": {
+    "background": [
+      "#0a1236",
+      "#140a34"
+    ],
+    "arena": "#050514",
+    "accent": "#ffc93c",
+    "text": "#ffffff",
+    "font": "condensed",
+    "backdrop": "stars"
+  },
+  "copy": {
+    "title": "ASCEND?",
+    "subtitle": "CAN THE ROOKIE",
+    "winner": "{winner}!"
+  },
+  "audio": {
+    "music": "suspense",
+    "bpm": 128,
+    "root": 38,
+    "sounds": {
+      "merge": "shout",
+      "bounce": "bubble",
+      "hit": "thud"
+    },
+    "memes": {
+      "victory": "meme-boom"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "nations-ladder",
+  "name": "Countries by land area",
+  "factions": [
+    {"id": "va", "label": "Vatican City", "color": "#ffe000", "sprite": {"kind": "flag", "code": "va"}},
+    {"id": "mc", "label": "Monaco", "color": "#ff3344", "sprite": {"kind": "flag", "code": "mc"}},
+    {"id": "sm", "label": "San Marino", "color": "#5eb6e4", "sprite": {"kind": "flag", "code": "sm"}},
+    {"id": "sg", "label": "Singapore", "color": "#ff4d5e", "sprite": {"kind": "flag", "code": "sg"}},
+    {"id": "jm", "label": "Jamaica", "color": "#1fb35a", "sprite": {"kind": "flag", "code": "jm"}},
+    {"id": "kr", "label": "South Korea", "color": "#e8edf5", "sprite": {"kind": "flag", "code": "kr"}},
+    {"id": "th", "label": "Thailand", "color": "#5b6cff", "sprite": {"kind": "flag", "code": "th"}},
+    {"id": "eg", "label": "Egypt", "color": "#e0b03a", "sprite": {"kind": "flag", "code": "eg"}},
+    {"id": "ru", "label": "Russia", "color": "#6f9bff", "sprite": {"kind": "flag", "code": "ru"}}
+  ],
+  "theme": {"background": ["#1c2150", "#241a4a"], "arena": "#0c1024", "accent": "#ffd84a", "text": "#ffffff", "font": "rounded", "backdrop": "nebula"},
+  "copy": {"title": "Biggest country by land area?", "winner": "FINAL FORM!", "winnerSub": "{winner}"},
+  "audio": {"music": "none", "bpm": 120, "root": 57, "sounds": {"merge": "chime", "hit": "tick"}, "memes": {"victory": "tada"}}
+}

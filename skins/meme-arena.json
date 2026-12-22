@@ -1,0 +1,17 @@
+{
+  "id": "meme-arena",
+  "name": "Meme arena",
+  "factions": [
+    {"id": "moai", "label": "Moai", "color": "#9aa7b5", "sprite": {"kind": "emoji", "name": "moai"}},
+    {"id": "frog", "label": "Frog", "color": "#5bd35b", "sprite": {"kind": "emoji", "name": "frog"}},
+    {"id": "banana", "label": "Banana", "color": "#ffe04a", "sprite": {"kind": "emoji", "name": "banana"}},
+    {"id": "poop", "label": "Poop", "color": "#b0703c", "sprite": {"kind": "emoji", "name": "pile-of-poo"}},
+    {"id": "clown", "label": "Clown", "color": "#ff5a5f", "sprite": {"kind": "emoji", "name": "clown-face"}},
+    {"id": "skull", "label": "Skull", "color": "#e8ecf3", "sprite": {"kind": "emoji", "name": "skull"}},
+    {"id": "alien", "label": "Alien", "color": "#9b7bff", "sprite": {"kind": "emoji", "name": "alien"}},
+    {"id": "chick", "label": "Chick", "color": "#ff9e2c", "sprite": {"kind": "emoji", "name": "hatching-chick"}}
+  ],
+  "theme": {"background": ["#0a0614", "#04030a"], "arena": "#0b0716", "accent": "#ff3df2", "text": "#ffffff", "font": "montserrat", "backdrop": "plain"},
+  "copy": {"title": "WHO *SURVIVES*?", "subtitle": "COMMENT YOUR FIGHTER"},
+  "audio": {"music": "phonk", "bpm": 130, "root": 52, "sounds": {"bounce": "boing", "cut": "slash", "hit": "bonk"}, "memes": {"eliminate": "fart", "spotlight": "dun-dun-dun", "victory": "airhorn", "hook": "meme-boom"}}
+}

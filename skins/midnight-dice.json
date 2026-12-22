@@ -1,0 +1,10 @@
+{
+  "id": "midnight-dice",
+  "name": "Midnight dice",
+  "factions": [
+    {"id": "die", "label": "Die", "color": "#ffffff", "sprite": {"kind": "ball"}}
+  ],
+  "theme": {"background": ["#14142c", "#1f1c50"], "arena": "#24245a", "accent": "#ffb938", "text": "#ffffff", "font": "rounded", "backdrop": "plain"},
+  "copy": {"title": "Which die is *counting down*?", "subtitle": "Comment the spot, like C7"},
+  "audio": {"music": "suspense", "bpm": 112, "root": 57, "sounds": {"tick": "clack"}, "memes": {}}
+}

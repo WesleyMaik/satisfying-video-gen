@@ -1,0 +1,11 @@
+{
+  "id": "brazil-argentina",
+  "name": "Brazil vs Argentina",
+  "factions": [
+    {"id": "br", "label": "Brazil", "color": "#0fa958", "sprite": {"kind": "flag", "code": "br"}},
+    {"id": "ar", "label": "Argentina", "color": "#6cb8f0", "sprite": {"kind": "flag", "code": "ar"}}
+  ],
+  "theme": {"background": ["#0d2a1a", "#071a2b"], "arena": "#0b1a16", "accent": "#ffdf2b", "text": "#ffffff", "font": "montserrat", "backdrop": "plain"},
+  "copy": {"title": "BRAZIL *vs* ARGENTINA", "subtitle": "first to own the pitch wins", "winner": "{winner} WINS"},
+  "audio": {"music": "phonk", "bpm": 120, "root": 53, "sounds": {"bounce": "marimba"}, "memes": {"victory": "cheer", "eliminate": "airhorn", "spotlight": "heartbeat"}}
+}

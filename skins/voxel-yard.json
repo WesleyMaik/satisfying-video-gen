@@ -1,0 +1,10 @@
+{
+  "id": "voxel-yard",
+  "name": "Voxel yard",
+  "factions": [
+    { "id": "cube", "label": "Cube", "color": "#8a5f43", "sprite": { "kind": "ball" } }
+  ],
+  "theme": { "background": ["#8796a6", "#6d7e90"], "arena": "#6d7e90", "accent": "#ffd23f", "text": "#ffffff", "font": "rounded" },
+  "copy": { "title": "WHAT WILL IT BECOME?" },
+  "audio": { "music": "marimba", "bpm": 122, "root": 57, "sounds": { "bounce": "clack", "hit": "thud" }, "memes": { "victory": "tada" } }
+}

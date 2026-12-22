@@ -1,0 +1,18 @@
+{
+  "id": "maze-racers",
+  "name": "Maze racers",
+  "factions": [
+    {"id": "red", "label": "Red", "color": "#e11d2e", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "green", "label": "Green", "color": "#15803d", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "blue", "label": "Blue", "color": "#1d2fd8", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "white", "label": "White", "color": "#f4f4f5", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "orange", "label": "Orange", "color": "#f59e0b", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "purple", "label": "Purple", "color": "#6b1d8c", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "yellow", "label": "Yellow", "color": "#fde01a", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "black", "label": "Black", "color": "#18181b", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}},
+    {"id": "maroon", "label": "Maroon", "color": "#991b1b", "sprite": {"kind": "ball"}, "eyes": {"y": -0.05, "spacing": 0.42, "size": 0.17}}
+  ],
+  "theme": {"background": ["#24483a", "#24483a"], "arena": "#9bf59b", "accent": "#35c724", "text": "#ffffff", "font": "condensed", "backdrop": "checker"},
+  "copy": {"title": "DON'T GET *WET*", "subtitle": "last square alive wins", "winner": "{winner} WINS"},
+  "audio": {"music": "arcade", "bpm": 140, "root": 57, "sounds": {"bounce": "blip", "break": "crunch", "cut": "slash"}, "memes": {"eliminate": "splat", "victory": "airhorn", "spotlight": "dun-dun-dun"}}
+}

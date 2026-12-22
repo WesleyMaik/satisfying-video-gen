@@ -1,0 +1,10 @@
+{
+  "id": "flag-quiz",
+  "name": "Guess the flag",
+  "factions": [
+    {"id": "ink", "label": "Ink", "color": "#1f2937", "sprite": {"kind": "ball"}}
+  ],
+  "theme": {"background": ["#eef2f6", "#dbe3ec"], "arena": "#e6edf4", "accent": "#e11d48", "text": "#1f2937", "font": "rounded", "backdrop": "plain"},
+  "copy": {"title": "GUESS THE FLAG", "subtitle": "color breakdown"},
+  "audio": {"music": "marimba", "bpm": 116, "root": 60, "sounds": {}, "memes": {"victory": "tada"}}
+}

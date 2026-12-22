@@ -1,0 +1,12 @@
+{
+  "id": "warrior-tyrant",
+  "name": "Golden Warrior vs Ice Tyrant",
+  "requiresRightsReview": true,
+  "factions": [
+    {"id": "golden-warrior", "label": "Warrior", "color": "#ff8a1f", "sprite": {"kind": "image", "src": "characters/golden-warrior.svg", "license": "Original artwork, project-owned", "source": "assets/characters/golden-warrior.svg"}},
+    {"id": "ice-tyrant", "label": "Tyrant", "color": "#8e5bff", "sprite": {"kind": "image", "src": "characters/ice-tyrant.svg", "license": "Original artwork, project-owned", "source": "assets/characters/ice-tyrant.svg"}}
+  ],
+  "theme": {"background": ["#1a0b2e", "#05060f"], "arena": "#12091f", "accent": "#ffd60a", "text": "#ffffff", "font": "montserrat", "backdrop": "stars"},
+  "copy": {"title": "WARRIOR *vs* TYRANT", "subtitle": "only one power level survives"},
+  "audio": {"music": "phonk", "bpm": 126, "root": 50, "sounds": {"bounce": "thud", "powerup": "zap"}, "memes": {"spotlight": "dun-dun-dun", "victory": "meme-boom", "eliminate": "impact"}}
+}

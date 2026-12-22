@@ -1,0 +1,12 @@
+{
+  "id": "rock-paper-scissors",
+  "name": "Rock vs Paper vs Scissors",
+  "factions": [
+    {"id": "rock", "label": "Rock", "color": "#c98f5c", "sprite": {"kind": "image", "src": "characters/rock.svg", "license": "Original artwork, project-owned", "source": "assets/characters/rock.svg"}, "eyes": {"y": 0.02, "spacing": 0.36, "size": 0.16}},
+    {"id": "scissors", "label": "Scissors", "color": "#ff4d6d", "sprite": {"kind": "emoji", "name": "scissors"}, "eyes": {"y": -0.2, "spacing": 0.34, "size": 0.15}},
+    {"id": "paper", "label": "Paper", "color": "#7cc7ff", "sprite": {"kind": "image", "src": "characters/paper.svg", "license": "Original artwork, project-owned", "source": "assets/characters/paper.svg"}, "eyes": {"y": 0.02, "spacing": 0.36, "size": 0.16}}
+  ],
+  "theme": {"background": ["#050507", "#050507"], "arena": "#141d33", "accent": "#ffd23f", "text": "#ffffff", "font": "condensed", "backdrop": "plain"},
+  "copy": {"title": "PICK ONE. *LAST ONE LEFT* WINS.", "subtitle": "rock crushes scissors · scissors cut paper · paper wraps rock"},
+  "audio": {"music": "arcade", "bpm": 132, "root": 55, "sounds": {"convert": "blip"}, "memes": {"spotlight": "dun-dun-dun", "victory": "cheer"}}
+}

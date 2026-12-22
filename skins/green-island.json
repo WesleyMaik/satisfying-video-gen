@@ -1,0 +1,10 @@
+{
+  "id": "green-island",
+  "name": "Green island",
+  "factions": [
+    {"id": "pod", "label": "Seed pod", "color": "#4ade80", "sprite": {"kind": "ball"}}
+  ],
+  "theme": {"background": ["#2a62bd", "#9fd4ee"], "arena": "#ecd9a0", "accent": "#a8f57a", "text": "#ffffff", "font": "rounded", "backdrop": "plain"},
+  "copy": {"title": "Every hit grows a tree.", "winner": "100% *green*"},
+  "audio": {"music": "none", "bpm": 120, "root": 60, "melody": "ode-to-joy", "sounds": {"note": "kalimba"}, "memes": {"victory": "tada"}}
+}

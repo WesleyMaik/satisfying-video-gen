@@ -1,0 +1,12 @@
+{
+  "id": "elements",
+  "name": "Fire vs Leaf vs Water",
+  "factions": [
+    { "id": "fire", "label": "Fire", "color": "#f4623a", "sprite": { "kind": "emoji", "name": "fire" } },
+    { "id": "leaf", "label": "Leaf", "color": "#b6f01e", "sprite": { "kind": "emoji", "name": "herb" } },
+    { "id": "water", "label": "Water", "color": "#3fc1f2", "sprite": { "kind": "emoji", "name": "droplet" } }
+  ],
+  "theme": { "background": ["#03080b", "#050b0c"], "arena": "#040b11", "accent": "#c6ff00", "text": "#ffffff", "font": "inter", "backdrop": "plain" },
+  "copy": { "title": "WHO WINS*?*", "subtitle": "fire burns leaf · leaf drinks water · water douses fire" },
+  "audio": { "music": "arcade", "bpm": 128, "root": 57 }
+}

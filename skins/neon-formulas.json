@@ -1,0 +1,14 @@
+{
+  "id": "neon-formulas",
+  "name": "Neon formulas",
+  "factions": [
+    {"id": "violet", "label": "Violet", "color": "#c3a6ff", "sprite": {"kind": "ball"}},
+    {"id": "cyan", "label": "Cyan", "color": "#4fe0e6", "sprite": {"kind": "ball"}},
+    {"id": "pink", "label": "Pink", "color": "#ff3f9f", "sprite": {"kind": "ball"}},
+    {"id": "gold", "label": "Gold", "color": "#ffd76a", "sprite": {"kind": "ball"}},
+    {"id": "lime", "label": "Lime", "color": "#a4ff5a", "sprite": {"kind": "ball"}}
+  ],
+  "theme": {"background": ["#000000", "#000000"], "arena": "#050507", "accent": "#ffffff", "text": "#ffffff", "font": "rounded", "backdrop": "plain"},
+  "copy": {"title": "Which one wins?"},
+  "audio": {"music": "suspense", "bpm": 120, "root": 57, "sounds": {"bounce": "clack", "break": "shatter"}, "memes": {"victory": "cheer"}}
+}
