@@ -13,9 +13,14 @@
   "params": {},
   "copy": { "handle": "@yourchannel" },
   "audio": { "music": "phonk" },
-  "coldOpen": true
+  "coldOpen": true,
+  "clock": "both"
 }
 ```
+
+`clock` is `none`, `countdown`, `bar` or `both`. Omit it to use the format's
+default: `both` in `territory`, `none` elsewhere. In the last ten seconds it
+turns red, shakes and ticks (`clock` event, `clack` sound by default).
 
 Only the first four fields are required. The file name must equal `id`. Tests
 replay every spec and require an ending and 30 to 60 seconds.

@@ -27,6 +27,7 @@ const EVENT_VOICES: Record<SimEventType, { sound: string; gain: number; minGapSe
   break: { sound: "shatter", gain: 0.62, minGapSec: 0.07 },
   spawn: { sound: "bubble", gain: 0.3, minGapSec: 0.05 },
   tick: { sound: "tick", gain: 0.32, minGapSec: 0.04 },
+  clock: { sound: "clack", gain: 0.95, minGapSec: 0.1 },
   note: { sound: "kalimba", gain: 0.62, minGapSec: 0.03 },
   powerup: { sound: "powerup", gain: 0.6, minGapSec: 0.1 },
   eliminate: { sound: "impact", gain: 0.75, minGapSec: 0.15 },

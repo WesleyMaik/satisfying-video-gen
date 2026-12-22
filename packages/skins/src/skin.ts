@@ -51,7 +51,7 @@ export type Theme = z.infer<typeof themeSchema>;
 
 /** Event types that a skin may map to a sound. */
 export const SOUND_EVENTS = [
-  "bounce", "hit", "convert", "merge", "cut", "break", "spawn", "tick", "note",
+  "bounce", "hit", "convert", "merge", "cut", "break", "spawn", "tick", "clock", "note",
   "powerup", "eliminate", "milestone", "reveal", "victory",
 ] as const;
 

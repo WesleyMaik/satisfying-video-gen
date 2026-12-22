@@ -12,6 +12,7 @@ turns it into a speed curve, camera path, captions and audio cues.
 | Spotlight | `spotlight` | "only one left" moments |
 | Caption | `caption` | a fact on screen; `*word*` takes the accent color |
 | Tension | `tension` | ducked music, heartbeat, riser, impact |
+| Clock | spec `clock` | countdown or progress bar; panics in the last ten seconds |
 | Shake | `shake` | pixels per event type |
 
 Helpers in `packages/formats/src/beats.ts`: `decisiveBeat` for the final blow,

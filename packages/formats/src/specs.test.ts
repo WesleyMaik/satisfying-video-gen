@@ -28,7 +28,7 @@ for (const { file, spec } of specs) {
   test(`${file} is reproducible, decided and 30 to 60 seconds long`, () => {
     assert.equal(`${spec.id}.json`, file);
     const skin = dressSkin(parseSkin(readJson(`skins/${spec.skin}.json`), spec.skin), spec);
-    const evaluate = () => getFormat(spec.format).evaluate(spec.params, spec.seed, skin, spec.coldOpen);
+    const evaluate = () => getFormat(spec.format).evaluate(spec, skin);
     const report = evaluate();
     assert.deepEqual(evaluate(), report);
     assert.ok(Number.isFinite(report.score), "the seed never reaches an ending");

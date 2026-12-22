@@ -61,7 +61,7 @@ const lengthPenalty = (videoSec: number): number => 2 * Math.max(0, 30 - videoSe
 function mine(spec: VideoSpec, count: number): SeedReport[] {
   const format = getFormat(spec.format);
   const skin = dressSkin(loadSkin(spec.skin), spec);
-  return Array.from({ length: count }, (_, i) => format.evaluate(spec.params, `${spec.format}-${i}`, skin, spec.coldOpen))
+  return Array.from({ length: count }, (_, i) => format.evaluate({ ...spec, seed: `${spec.format}-${i}` }, skin))
     .filter((report) => Number.isFinite(report.score))
     .map((report) => ({ ...report, score: report.score - lengthPenalty(report.videoSec) }))
     .sort((a, b) => b.score - a.score);
@@ -70,7 +70,7 @@ function mine(spec: VideoSpec, count: number): SeedReport[] {
 function openSpec(spec: VideoSpec) {
   const skin = loadSkin(spec.skin);
   const dressed = dressSkin(skin, spec);
-  return { skin, dressed, session: getFormat(spec.format).open(spec.params, spec.seed, dressed, spec.coldOpen) };
+  return { skin, dressed, session: getFormat(spec.format).open(spec, dressed) };
 }
 
 function renderAudio(spec: VideoSpec): string {

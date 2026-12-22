@@ -15,7 +15,7 @@ export type VideoProps = {
 };
 
 export function openVideo({ spec, skin }: VideoProps): Session {
-  return getFormat(spec.format).open(spec.params, spec.seed, dressSkin(skin, spec), spec.coldOpen);
+  return getFormat(spec.format).open(spec, dressSkin(skin, spec));
 }
 
 async function loadImage(path: string): Promise<[string, HTMLImageElement]> {

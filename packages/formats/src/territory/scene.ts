@@ -198,27 +198,25 @@ function drawBanners(ctx: Ctx, result: TerritoryResult, factions: readonly Facti
   const active = result.powers.filter((power) => power.fromSec <= simSec && simSec < power.toSec).slice(-3);
   active.forEach((power, index) => {
     const color = factions[power.owner]?.color ?? "#ffffff";
-    const y = BOARD.y - 74 - (active.length - 1 - index) * 66;
+    const y = BOARD.y - 62;
+    const width = (WIDTH - (active.length - 1) * 8) / active.length;
+    const x = BOARD.x + index * (width + 8);
     const enter = easeOutCubic(progress(simSec, power.fromSec, power.fromSec + 0.25));
     ctx.save();
     ctx.globalAlpha = enter;
     ctx.translate(0, (1 - enter) * 30);
     ctx.fillStyle = darken(color, 0.25);
-    ctx.fillRect(BOARD.x, y, WIDTH, 58);
+    ctx.fillRect(x, y, width, 52);
     ctx.fillStyle = color;
-    ctx.fillRect(BOARD.x, y, WIDTH * (1 - progress(simSec, power.fromSec, power.toSec)), 58);
-    drawText(ctx, POWERS[power.power].label, 540, y + 29, { font: theme.font, size: 34, color: "#ffffff", outline: "rgba(0,0,0,0.65)", outlineWidth: 7 });
+    ctx.fillRect(x, y, width * (1 - progress(simSec, power.fromSec, power.toSec)), 52);
+    drawText(ctx, POWERS[power.power].label, x + width / 2, y + 26, { font: theme.font, size: 34, color: "#ffffff", outline: "rgba(0,0,0,0.65)", outlineWidth: 7, maxWidth: width - 20 });
     ctx.restore();
   });
 }
 
 export function drawTerritoryHud({ ctx, result, skin, simSec, phase }: Scene<TerritoryResult>): void {
   const { theme, factions } = skin;
-  const banners = result.powers.filter((power) => power.fromSec <= simSec && simSec < power.toSec).length;
-  ctx.save();
-  ctx.globalAlpha = banners > 1 ? 0 : 1;
-  drawTitle(ctx, skin, { titleY: 190, titleSize: 76 });
-  ctx.restore();
+  drawTitle(ctx, skin, { titleY: 146, titleSize: 76 });
   drawBanners(ctx, result, factions, theme, simSec);
 
   const barX = BOARD.x + 190;

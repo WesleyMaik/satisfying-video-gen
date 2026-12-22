@@ -1,5 +1,6 @@
 import { audioSchema, copySchema, type Skin } from "@sve/skins";
 import { z } from "zod";
+import { clockStyleSchema } from "./clock";
 
 /**
  * A reproducible video: format + skin + seed + overrides. Specs are
@@ -16,6 +17,8 @@ export const videoSpecSchema = z.object({
   audio: audioSchema.partial().default({}),
   /** Opens on a glimpse of the climax, then rewinds. */
   coldOpen: z.boolean().default(true),
+  /** Countdown, progress bar, both or none; the format decides when omitted. */
+  clock: clockStyleSchema.optional(),
 });
 export type VideoSpec = z.infer<typeof videoSpecSchema>;
 

@@ -3,7 +3,9 @@ import { buildTimeline, cameraAt, type Direction, type Timeline } from "@sve/dir
 import { drawBackdrop, type Ctx, type SpriteBank } from "@sve/render";
 import type { Skin } from "@sve/skins";
 import type { FormatDefinition, SimulationResult, VideoMetadata } from "./contract";
+import { clockEvents, drawClock } from "./clock";
 import { applyCamera, drawCaption, drawRewind, drawSpotlight } from "./overlays";
+import type { VideoSpec } from "./spec";
 
 /** A simulated and directed video, ready to draw frame by frame. */
 export interface Session {
@@ -15,6 +17,11 @@ export interface Session {
   assets: string[];
   draw(ctx: Ctx, sprites: SpriteBank, videoSec: number): void;
 }
+
+/** The part of a spec that shapes a run. */
+export type RunOptions = Pick<VideoSpec, "params" | "seed" | "coldOpen" | "clock">;
+
+const DEFAULT_CLOCK_Y = 84;
 
 /** Outcome of simulating one candidate seed. */
 export interface SeedReport {
@@ -30,14 +37,14 @@ export interface FormatHandle {
   name: string;
   references: readonly string[];
   factions: { min: number; max: number };
-  evaluate(params: unknown, seed: string, skin: Skin, coldOpen: boolean): SeedReport;
-  open(params: unknown, seed: string, skin: Skin, coldOpen: boolean): Session;
+  evaluate(run: RunOptions, skin: Skin): SeedReport;
+  open(run: RunOptions, skin: Skin): Session;
 }
 
 export function sealFormat<TParams extends object, TResult extends SimulationResult>(
   format: FormatDefinition<TParams, TResult>,
 ): FormatHandle {
-  const prepare = (params: unknown, seed: string, skin: Skin, coldOpen: boolean) => {
+  const prepare = ({ params, seed, coldOpen, clock }: RunOptions, skin: Skin) => {
     const count = skin.factions.length;
     if (count < format.factions.min || count > format.factions.max) {
       throw new Error(
@@ -48,7 +55,10 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
     const result = format.simulate(parsed, seed, skin);
     const direction = format.direct(result, skin);
     if (!coldOpen) delete direction.coldOpen;
-    return { parsed, result, direction, timeline: buildTimeline(result.durationSec, direction) };
+    const clockStyle = clock ?? format.clock?.style ?? "none";
+    const events = clockStyle === "none" ? result.events : [...result.events, ...clockEvents(result)].sort((a, b) => a.timeSec - b.timeSec);
+    if (clockStyle !== "none") direction.shake = { clock: 5, ...direction.shake };
+    return { parsed, result, events, clockStyle, direction, timeline: buildTimeline(result.durationSec, direction) };
   };
 
   return {
@@ -56,22 +66,22 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
     name: format.name,
     references: format.references,
     factions: format.factions,
-    evaluate(params, seed, skin, coldOpen) {
-      const { result, timeline } = prepare(params, seed, skin, coldOpen);
-      return { seed, score: format.score(result), videoSec: timeline.durationSec, stats: result.stats };
+    evaluate(run, skin) {
+      const { result, timeline } = prepare(run, skin);
+      return { seed: run.seed, score: format.score(result), videoSec: timeline.durationSec, stats: result.stats };
     },
-    open(params, seed, skin, coldOpen) {
-      const { parsed, result, direction, timeline } = prepare(params, seed, skin, coldOpen);
+    open(run, skin) {
+      const { parsed, result, events, clockStyle, direction, timeline } = prepare(run, skin);
       return {
         result,
-        events: result.events,
+        events,
         direction,
         timeline,
         metadata: format.describe(result, skin),
         assets: format.assets?.(parsed) ?? [],
         draw(ctx, sprites, videoSec) {
           const { phase, simSec, phaseProgress } = timeline.locate(videoSec);
-          const camera = cameraAt(timeline, direction, result.events, format.stage, videoSec);
+          const camera = cameraAt(timeline, direction, events, format.stage, videoSec);
           const scene = { ctx, result, skin, sprites, camera, phase, simSec, videoSec };
           drawBackdrop(ctx, skin.theme);
           ctx.save();
@@ -91,6 +101,7 @@ export function sealFormat<TParams extends object, TResult extends SimulationRes
           // Without a clipped arena the zoomed world would run under the title.
           if (!format.clip) ctx.globalAlpha = 1 - clamp((camera.zoom - 1.05) * 5, 0, 1);
           format.drawHud(scene);
+          if (phase === "main") drawClock(ctx, clockStyle, result, skin.theme, format.clock?.y ?? DEFAULT_CLOCK_Y, simSec);
           ctx.restore();
           if (phase === "rewind") drawRewind(ctx, phaseProgress, videoSec);
           drawCaption(ctx, camera, format.stage, skin.theme);

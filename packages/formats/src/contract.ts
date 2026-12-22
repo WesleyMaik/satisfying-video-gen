@@ -3,6 +3,7 @@ import type { CameraState, Direction, Phase, Stage } from "@sve/director";
 import type { Ctx, SpriteBank } from "@sve/render";
 import type { Skin } from "@sve/skins";
 import type { z } from "zod";
+import type { ClockStyle } from "./clock";
 
 /** What every simulation reports, whatever its rules are. */
 export interface SimulationResult {
@@ -10,6 +11,8 @@ export interface SimulationResult {
   durationSec: number;
   /** Instant the outcome became certain. */
   decidedSec: number;
+  /** Time limit of the rules, when the clock itself can end the run. */
+  limitSec?: number;
   events: SimEvent[];
   /** Index of the winning faction or lane; null when undecided or a puzzle. */
   winner: number | null;
@@ -49,6 +52,8 @@ export interface FormatDefinition<TParams extends object, TResult extends Simula
   paramsSchema: z.ZodType<TParams>;
   /** Region the camera frames. */
   stage: Stage;
+  /** Clock shown unless the spec chooses another, and its height on screen. */
+  clock?: { style?: ClockStyle; y: number };
   /** Clips the world to the stage, for formats with a bordered arena. */
   clip?: boolean;
   /** Must be deterministic: same params, seed and skin size, same result. */

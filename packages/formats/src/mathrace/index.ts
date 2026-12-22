@@ -11,6 +11,7 @@ export const mathrace = defineFormat<MathraceParams, MathraceResult>({
   factions: { min: 2, max: 8 },
   paramsSchema: mathraceParamsSchema,
   stage: { x: 40, y: LANES.top, width: 1000, height: LANES.bottom - LANES.top },
+  clock: { y: 46 },
   simulate: simulateMathrace,
 
   score(result) {

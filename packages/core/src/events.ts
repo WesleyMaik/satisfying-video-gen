@@ -11,6 +11,7 @@ export type SimEventType =
   | "break"
   | "spawn"
   | "tick"
+  | "clock"
   | "note"
   | "powerup"
   | "eliminate"

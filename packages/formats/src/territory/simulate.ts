@@ -255,6 +255,7 @@ export function simulateTerritory(params: TerritoryParams, seed: string): Territ
   return {
     durationSec: (recording.length - 1) * STEP_SEC,
     decidedSec,
+    limitSec: params.maxSec,
     events,
     winner,
     stats: {

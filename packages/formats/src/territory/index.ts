@@ -22,6 +22,7 @@ export const territory = defineFormat<TerritoryParams, TerritoryResult>({
   factions: { min: 2, max: 2 },
   paramsSchema: territoryParamsSchema,
   stage: { x: BOARD.x, y: BOARD.y, width: BOARD.columns * BOARD.cell, height: BOARD.rows * BOARD.cell },
+  clock: { style: "both", y: 234 },
   clip: true,
   simulate: simulateTerritory,
 
