@@ -14,8 +14,15 @@ export type VideoProps = {
   audioSrc?: string;
 };
 
-export function openVideo({ spec, skin }: VideoProps): Session {
-  return getFormat(spec.format).open(spec, dressSkin(skin, spec));
+const opened = new WeakMap<VideoSpec, { skin: Skin; session: Session }>();
+
+/** Simulates once per spec and skin object: the Studio and its player share the run. */
+export function openVideo({ spec, skin }: Pick<VideoProps, "spec" | "skin">): Session {
+  const known = opened.get(spec);
+  if (known?.skin === skin) return known.session;
+  const session = getFormat(spec.format).open(spec, dressSkin(skin, spec));
+  opened.set(spec, { skin, session });
+  return session;
 }
 
 async function loadImage(path: string): Promise<[string, HTMLImageElement]> {
@@ -25,13 +32,20 @@ async function loadImage(path: string): Promise<[string, HTMLImageElement]> {
   return [path, image];
 }
 
-async function loadSprites(paths: Iterable<string>): Promise<SpriteBank> {
-  await Promise.all(
+let fonts: Promise<unknown> | undefined;
+
+const loadFonts = (): Promise<unknown> =>
+  (fonts ??= Promise.all(
     FONT_FILES.map(async (font) => {
       const face = new FontFace(font.family, `url(${staticFile(font.path)})`, { weight: font.weight });
       document.fonts.add(await face.load());
     }),
-  );
+  ));
+
+/** Loads the fonts and every picture a video draws. */
+export async function loadSprites(skin: Skin, session: Session): Promise<SpriteBank> {
+  const paths = [...skin.factions.map((faction) => spritePath(faction.sprite)).filter((path) => path !== undefined), ...session.assets];
+  await loadFonts();
   return new SpriteBank(new Map(await Promise.all([...new Set(paths)].map(loadImage))));
 }
 
@@ -40,29 +54,31 @@ export const Video: React.FC<VideoProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [sprites, setSprites] = useState<SpriteBank | null>(null);
+  const [loaded, setLoaded] = useState<{ session: Session; sprites: SpriteBank } | null>(null);
   const [handle] = useState(() => delayRender("Loading sprites and fonts"));
 
   const session = useMemo(() => {
-    const opened = openVideo({ spec, skin, fps });
-    if (expectedDurationSec !== undefined && Math.abs(opened.timeline.durationSec - expectedDurationSec) > 1e-6) {
+    const video = openVideo({ spec, skin });
+    if (expectedDurationSec !== undefined && Math.abs(video.timeline.durationSec - expectedDurationSec) > 1e-6) {
       throw new Error("Simulation diverged between Node and the browser; audio would be out of sync");
     }
-    return opened;
-  }, [spec, skin, fps, expectedDurationSec]);
+    return video;
+  }, [spec, skin, expectedDurationSec]);
 
   useEffect(() => {
-    const paths = skin.factions.map((faction) => spritePath(faction.sprite)).filter((path) => path !== undefined);
-    loadSprites([...paths, ...session.assets]).then(setSprites).catch(cancelRender);
+    loadSprites(skin, session)
+      .then((sprites) => setLoaded({ session, sprites }))
+      .catch(cancelRender);
   }, [skin, session]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx || !sprites) return;
+    // Sprites of an earlier skin would miss pictures the new one draws.
+    if (!ctx || loaded?.session !== session) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    session.draw(ctx, sprites, frame / fps);
+    session.draw(ctx, loaded.sprites, frame / fps);
     continueRender(handle);
-  }, [frame, fps, session, sprites, handle]);
+  }, [frame, fps, session, loaded, handle]);
 
   return (
     <AbsoluteFill>

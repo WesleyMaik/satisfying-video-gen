@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "exports": { "./video": "./src/Video.tsx" },
   "scripts": {
     "studio": "remotion studio src/index.ts --public-dir=../../assets",
     "typecheck": "tsc -p tsconfig.json"
