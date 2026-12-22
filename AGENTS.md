@@ -1,66 +1,65 @@
 # AGENTS.md
 
-AI-native programmatic satisfying vertical video engine. Working name:
-`satisfying-video-engine` (rename pending). Built and maintained by agents
-under Wesley's direction, git-native.
+Seeded engine that turns simulations into finished 30 to 60 second vertical
+videos: picture, camera direction, sound and posting text.
 
-## Stack
+A video is a JSON spec: `format + skin + seed`. Everything else is derived.
 
-- Node.js >= 22, TypeScript strict, Turborepo + npm workspaces.
-- Remotion for compositions/rendering. Simulation and audio are pure
-  TypeScript packages, decoupled from the renderer.
-- All code in English. TSDoc on public APIs. No irrelevant comments.
-- SOLID at format boundaries, DRY across engines, KISS/YAGNI everywhere:
-  a package is created only when a second real consumer exists.
+## Where to work
 
-## Layout
+| Goal | Edit | Read first |
+| --- | --- | --- |
+| New video from existing parts | `specs/videos/<id>.json` | `specs/README.md` |
+| New look, characters or sounds | `skins/<id>.json`, `assets/` | `docs/skins.md` |
+| Hook, zoom, freeze, slow motion | a format's `direct()` | `docs/direction.md` |
+| Music bed, effect or meme sound | `packages/audio` | `docs/audio.md` |
+| New game | `packages/formats/src/<id>/` | `docs/architecture.md` |
+| Fidelity to a reference | `specs/formats/<id>.md` | `docs/references.md` |
 
-- `packages/core` — seeded RNG, math, simulation event vocabulary.
-- `packages/sim` — deterministic 2D agents, spatial hash collisions.
-- `packages/audio` — procedural SFX/ambience synthesis, WAV encoding.
-- `packages/formats` — format rules + the skin system (see `docs/skins.md`).
-- `packages/render` — canvas drawing: neon arena, agents, HUD.
-- `apps/studio` — Remotion compositions.
-- `apps/cli` — `formats`, `skins`, `mine` (seed mining), `simulate` (summary + audio).
-
-## Core principles
-
-1. Simulate first, render later. Simulation is deterministic per seed and
-   emits an event log; video, HUD and audio consume the same timeline.
-2. Duration and drama come from seed mining, never from faking outcomes.
-3. Skins are customization, not lock-in: any format runs with any compatible
-   skin. Themes referencing real people or third-party IP must set
-   `requiresRightsReview: true` and carry license/source metadata for assets.
-4. Replicate reference mechanics faithfully; do not invent abstract
-   minigames viewers cannot parse. Glossy lit balls, emoji characters,
-   bezier ease-out camera moves, no on-screen effect labels.
-5. No third-party music. Audio is synthesized or licensed samples only.
-6. Renders and generated audio stay out of git; seeds + params reproduce them.
-7. Audio masters respect the true-peak ceiling in `packages/audio`
-   (`TRUE_PEAK_CEILING`); verify encoded previews measure ≤ ~-1 dBTP, not
-   just sample peak, before delivering.
-
-## Commands
-
-Turborepo telemetry is disabled in the root scripts; no Vercel account,
-remote cache or network access is required to build this project.
+## Loop
 
 ```sh
-npm install
-npm run build        # turbo build, packages in dependency order
-npm run typecheck
-npm test
-npm run cli -- skins
-npm run cli -- mine --format swarm --skin elemental-neon --candidates 40 --target 60
-npm run cli -- simulate --format merge --seed merge-elemental-neon-32 --out out
-npm run cli -- qa --contact-sheets out/qa-contact out/*-mastered.mp4
-npm run studio
-npm run render:preview
+npm run cli -- mine <spec> --count 60     # rank seeds, seconds each
+npm run cli -- sheet <spec> --frames 18   # look at frames without rendering
+npm run cli -- render <spec>              # out/<id>.mp4 + out/<id>.txt, then QA
+npm test && npm run typecheck
 ```
 
-## Conventions
+`npm run cli` lists every command. Look at the sheet before any render, and
+next to the reference sheet in `references/` when fidelity is the question.
 
-- Atomic commits per deliverable; one branch per format or feature.
-- New format = new module in `packages/formats` behind the same pattern:
-  params schema, `simulate`, scoring, metadata, composition, audio mapping.
-- Verify before claiming: typecheck, tests, and a rendered frame or clip.
+## Rules
+
+1. **Simulate first, draw later.** `simulate()` is pure and seeded. Drawing is
+   a pure function of time, because frames render out of order.
+2. **Deterministic math in simulations.** Use `deterministicSinCos` and
+   `vectorLength` from `@sve/core`; `Math.sin`, `Math.cos`, `Math.hypot`,
+   `**` with fractions, `Math.random` and `Date` may differ between Node and Chromium. They are
+   fine in drawing code, except `Math.random` and `Date`.
+3. **Never fake an outcome.** Drama comes from mining seeds and tuning
+   parameters. The hook shows a real moment of the same run.
+4. **The reference wins.** Match its mechanic, layout and pacing before adding
+   style. Do not invent minigames that viewers cannot read in two seconds.
+5. **Direction is data.** Formats return beats; only `packages/director` moves
+   time or the camera.
+6. **Rights.** No third-party music. Real people, brands or recognizable
+   characters need `requiresRightsReview: true`, and image sprites need
+   `license` and `source`.
+7. **Sound follows events.** Never place a sound by hand on the video clock.
+8. **Generated files stay out of git**: `out/`, `references/`.
+
+## Code
+
+- Node 22, strict TypeScript, no `any`. Packages export TypeScript source;
+  there is no build step.
+- Dependencies point one way: `core → sim → skins → render → director →
+  formats → audio → apps`. A format never imports another format.
+- Code, docs and on-screen text in English. TSDoc on public APIs; comments
+  explain why, not what.
+- A new package needs a second real consumer.
+
+## Done means
+
+- `npm test` and `npm run typecheck` pass. The tests replay every spec, so a
+  rule change that breaks a published seed shows up there: mine a new one.
+- A sheet was viewed, and `render` reported PASS if a video was delivered.

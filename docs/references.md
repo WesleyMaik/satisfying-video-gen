@@ -1,6 +1,7 @@
 # Reference reels
 
-All Instagram references Wesley sent for this project, grouped by format.
+All Instagram references Wesley sent for this project, grouped by format. `npm run references`
+downloads them to `references/` (not in git) with a contact sheet per video.
 
 ## Swarm / conversion battles
 
@@ -39,3 +40,7 @@ All Instagram references Wesley sent for this project, grouped by format.
 ## Narrated explainer
 
 - @agro.ilustrado — https://www.instagram.com/reels/DfVftGtNuGr/
+
+## Character sound progression
+
+- @abdilalstudios — https://www.instagram.com/reels/DhN-agwnYUb/
