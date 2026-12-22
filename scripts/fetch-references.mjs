@@ -30,6 +30,7 @@ const CATEGORY_RULES = [
   [/^voxel/i, 'voxel-assembly'],
   [/^character/i, 'character-progression'],
   [/^narrated/i, 'narrated-explainer'],
+  [/^ball split/i, 'split-reveal'],
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

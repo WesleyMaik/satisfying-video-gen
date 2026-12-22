@@ -44,3 +44,7 @@ downloads them to `references/` (not in git) with a contact sheet per video.
 ## Character sound progression
 
 - @abdilalstudios — https://www.instagram.com/reels/DhN-agwnYUb/
+
+## Ball split mosaic reveal
+
+- @hypnoslice — https://www.instagram.com/reel/DhOp5w7yPqp/
