@@ -115,15 +115,15 @@ async function inspectPng(bytes: Buffer, folder: string): Promise<{ width: numbe
   return size;
 }
 
-/** Checks an image and stores it as `characters/<skin>/<name>`. */
+/** Checks an image and stores it as `uploads/characters/<skin>/<name>`. */
 export async function saveImage(assets: string, temporary: string, skinId: string, upload: Upload): Promise<UploadedImage> {
   const extension = extname(upload.fileName).toLowerCase();
   const bytes = Buffer.from(upload.bytes);
   if (bytes.length > IMAGE_LIMIT_BYTES) refuse("The image is larger than 5 MB");
   if (extension !== ".svg" && extension !== ".png") refuse("Use an SVG or PNG image");
   const size = extension === ".svg" ? inspectSvg(decodeUtf8(bytes)) : await inspectPng(bytes, temporary);
-  const src = `characters/${skinId}/${upload.name}${extension}`;
-  const target = resolveInside(join(assets, "characters"), skinId, `${upload.name}${extension}`);
+  const src = `uploads/characters/${skinId}/${upload.name}${extension}`;
+  const target = resolveInside(join(assets, "uploads", "characters"), skinId, `${upload.name}${extension}`);
   if (existsSync(target)) throw new StudioError(`assets/${src} already exists. Choose another name.`, 409);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, bytes, { flag: "wx" });
@@ -141,7 +141,7 @@ function decodeUtf8(bytes: Buffer): string {
 const DEMUXERS: Record<string, string> = { ".wav": "wav", ".mp3": "mp3", ".ogg": "ogg", ".flac": "flac", ".m4a": "mov" };
 
 interface AudioRules {
-  /** Folder in `assets/`. */
+  /** Folder in `assets/uploads/`, which git ignores. */
   folder: string;
   limitBytes: number;
   minSec: number;
@@ -152,7 +152,7 @@ interface AudioRules {
 
 /** Checks an audio file by decoding it, then stores it under a name of its own. */
 async function saveAudio(assets: string, temporary: string, upload: Upload, rules: AudioRules): Promise<SoundFile> {
-  const folder = join(assets, rules.folder);
+  const folder = join(assets, "uploads", rules.folder);
   const extension = extname(upload.fileName).toLowerCase();
   const demuxer = DEMUXERS[extension];
   if (!demuxer) return refuse("Use a wav, mp3, ogg, flac or m4a file");
@@ -175,7 +175,7 @@ async function saveAudio(assets: string, temporary: string, upload: Upload, rule
   return { id: name, file };
 }
 
-/** Checks a sound effect and stores it in `assets/sfx`. */
+/** Checks a sound effect and stores it in `assets/uploads/sfx`. */
 export async function saveSound(assets: string, temporary: string, upload: Upload): Promise<SoundFile> {
   if ((SOUND_IDS as readonly string[]).includes(upload.name)) throw new StudioError(`"${upload.name}" is a built-in sound. Choose another name.`, 409);
   return saveAudio(assets, temporary, upload, {
@@ -188,7 +188,7 @@ export async function saveSound(assets: string, temporary: string, upload: Uploa
   });
 }
 
-/** Checks a song and stores it in `assets/music`. */
+/** Checks a song and stores it in `assets/uploads/music`. */
 export const saveSong = (assets: string, temporary: string, upload: Upload): Promise<SongFile> =>
   saveAudio(assets, temporary, upload, {
     folder: "music",

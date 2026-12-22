@@ -75,11 +75,11 @@ export class StudioStore {
   }
 
   sounds(): SoundFile[] {
-    return namesIn(join(this.#paths.assets, "sfx"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
+    return namesIn(join(this.#paths.assets, "uploads", "sfx"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
   }
 
   songs(): SongFile[] {
-    return namesIn(join(this.#paths.assets, "music"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
+    return namesIn(join(this.#paths.assets, "uploads", "music"), AUDIO_FILE).map((file) => ({ id: parse(file).name, file }));
   }
 
   video(id: string): VideoEntry {

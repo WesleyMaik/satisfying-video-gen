@@ -58,15 +58,15 @@ test("uploads need only a file and a safe name", async () => {
   assert.equal((await send("..%2F..", { name: "hero" })).status, 400);
   assert.equal((await send("duel", {})).status, 400);
   assert.equal((await send("duel", { name: "hero" })).status, 201);
-  assert.ok(existsSync(join(workspace.paths.assets, "characters/duel/hero.svg")));
+  assert.ok(existsSync(join(workspace.paths.assets, "uploads/characters/duel/hero.svg")));
 });
 
 test("a song is analyzed once, and only by a name in the library", async () => {
-  mkdirSync(join(workspace.paths.assets, "music"), { recursive: true });
-  writeFileSync(join(workspace.paths.assets, "music", "Tune 1.mp3"), "x");
+  mkdirSync(join(workspace.paths.assets, "uploads", "music"), { recursive: true });
+  writeFileSync(join(workspace.paths.assets, "uploads", "music", "Tune 1.mp3"), "x");
   assert.equal((await call("/api/songs/Tune%201/analysis")).status, 200);
   assert.equal((await call("/api/songs/Tune%201/analysis")).status, 200);
-  assert.deepEqual(heard, [join(workspace.paths.assets, "music", "Tune 1.mp3")]);
+  assert.deepEqual(heard, [join(workspace.paths.assets, "uploads", "music", "Tune 1.mp3")]);
   assert.equal((await call("/api/songs/..%2F..%2Fsecret/analysis")).status, 404);
 });
 

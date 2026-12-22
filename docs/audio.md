@@ -15,7 +15,7 @@ it carries no third-party rights. Sources: `packages/audio/src`.
   `victory`.
 - **Voices** (`audio.voices`): one sound id per ladder step, first to last, for
   `evolve` and `merge`. Without it, `evolve` shouts lower at each form. To use
-  recordings, add `assets/sfx/form-1.wav` and so on and list their names.
+  recordings, add `assets/uploads/sfx/form-1.wav` and so on and list their names.
 - **Pitches** (`audio.pitches`): semitones per ladder step, -24 to 24, on top of
   whatever sound plays there. A lower pitch also lasts longer.
 - **Tension.** Beats with `tension` duck and filter the music and add a
@@ -24,7 +24,7 @@ it carries no third-party rights. Sources: `packages/audio/src`.
 ## Your own song
 
 Upload it in the Studio (Sound, "Upload a song"), or put the file in
-`assets/music` and paste what `npm run cli -- song <name>` prints into the
+`assets/uploads/music` and paste what `npm run cli -- song <name>` prints into the
 `audio` of a spec. `--from 42` starts at another second.
 
 `analyzeSong` finds tempo, beats, onsets and key. `cutSong` picks the liveliest
@@ -45,7 +45,7 @@ zap powerup whoosh impact boom heartbeat riser rewind`. Meme: `meme-boom
 airhorn sad-trombone record-scratch bonk boing buzzer tada dun-dun-dun cheer
 fart quack ding`. Voice: `shout`.
 
-Your own files go in `assets/sfx`; see its README.
+Your own files go in `assets/uploads/sfx`; see its README.
 
 ## Delivery
 

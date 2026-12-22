@@ -7,8 +7,8 @@ import { z } from "zod";
 /** Repository root; the CLI always runs from there through `npm run cli`. */
 export const ROOT = resolve(import.meta.dirname, "../../..");
 export const ASSETS_DIR = join(ROOT, "assets");
-/** Songs, by base name; `assets/sfx` holds the short effects. */
-export const MUSIC_DIR = join(ASSETS_DIR, "music");
+/** Files of the owner, out of git: `sfx`, `music` and `characters`. */
+export const UPLOADS_DIR = join(ASSETS_DIR, "uploads");
 export const OUT_DIR = join(ROOT, "out");
 export const SHEETS_DIR = join(OUT_DIR, "sheets");
 export const AUDIO_DIR = join(OUT_DIR, "audio");

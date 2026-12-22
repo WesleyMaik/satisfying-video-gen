@@ -2,6 +2,9 @@ node_modules/
 dist/
 out/
 references/
+# Pictures, sounds and songs of the owner; see its README.
+assets/uploads/*
+!assets/uploads/README.md
 .turbo/
 *.log
 .DS_Store

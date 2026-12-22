@@ -67,5 +67,5 @@ test("every built-in sound is finite and audible", () => {
 });
 
 test("an unknown sound names the way to add it", () => {
-  assert.throws(() => new SoundBank().get("nope"), /assets\/sfx\/nope\.wav/);
+  assert.throws(() => new SoundBank().get("nope"), /assets\/uploads\/sfx\/nope\.wav/);
 });

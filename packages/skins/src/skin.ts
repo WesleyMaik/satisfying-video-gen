@@ -59,7 +59,7 @@ export const SOUND_EVENTS = [
  * listening to it once, so a video never depends on repeating the analysis.
  */
 export const songSchema = z.object({
-  /** File in `assets/music` by base name. */
+  /** File in `assets/uploads/music` by base name. */
   id: z.string().min(1),
   /** Where in the recording the video starts. */
   fromSec: z.number().min(0).default(0),
@@ -85,7 +85,7 @@ export const audioSchema = z.object({
   root: z.number().int().min(36).max(72).default(57),
   /** Public-domain tune played one note per collision, when set. */
   melody: z.enum(["ode-to-joy", "fur-elise", "mountain-king", "turkish-march", "canon"]).optional(),
-  /** Event to sound id: a built-in, or a file in `assets/sfx` by base name. */
+  /** Event to sound id: a built-in, or a file in `assets/uploads/sfx` by base name. */
   sounds: z.partialRecord(z.enum(SOUND_EVENTS), z.string()).default({}),
   /** Sound of merging into each ladder step, by position; `null` keeps `sounds.merge`. */
   voices: z.array(z.string().nullable()).default([]),

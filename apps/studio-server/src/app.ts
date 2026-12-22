@@ -56,7 +56,7 @@ export function createApp({ paths, store, queue, writeAudio, listen, engineStamp
   const audioKey = (spec: unknown, skin: unknown): string => {
     // Text never changes the sound, and it is what gets edited most.
     const { copy: _text, ...run } = z.record(z.string(), z.unknown()).parse(spec);
-    const stamps = (folder: string, files: { file: string }[]) => files.map(({ file }) => [file, statSync(join(paths.assets, folder, file)).mtimeMs]);
+    const stamps = (folder: string, files: { file: string }[]) => files.map(({ file }) => [file, statSync(join(paths.assets, "uploads", folder, file)).mtimeMs]);
     const samples = [stamps("sfx", store.sounds()), stamps("music", store.songs())];
     return createHash("sha1").update(JSON.stringify([run, skin, samples, engineStamp()])).digest("hex");
   };
@@ -66,7 +66,7 @@ export function createApp({ paths, store, queue, writeAudio, listen, engineStamp
   const analysisOf = (id: string): Promise<SongAnalysis> => {
     const song = store.songs().find((entry) => entry.id === id);
     if (!song) throw new StudioError(`Unknown song "${id}"`, 404);
-    const path = resolveInside(join(paths.assets, "music"), song.file);
+    const path = resolveInside(join(paths.assets, "uploads", "music"), song.file);
     const key = `${song.file}:${statSync(path).mtimeMs}`;
     const known = analyses.get(key) ?? listen(path);
     analyses.set(key, known);

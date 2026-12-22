@@ -111,7 +111,7 @@ export function UploadImageDialog({ open, onOpenChange, skinId, suggestedName, o
         <DialogHeader>
           <DialogTitle className="font-heading">Upload a picture</DialogTitle>
           <DialogDescription>
-            SVG or PNG, up to 5 MB. It is stored in <code className="font-mono">assets/characters/{skinId}/</code>.
+            SVG or PNG, up to 5 MB. It is stored in <code className="font-mono">assets/uploads/characters/{skinId}/</code>.
           </DialogDescription>
         </DialogHeader>
         <UploadFields

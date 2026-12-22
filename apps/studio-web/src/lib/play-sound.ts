@@ -14,7 +14,7 @@ export async function playSound(id: string, files: readonly SoundFile[], midi = 
   const file = files.find((entry) => entry.id === id);
   let buffer: AudioBuffer;
   if (file) {
-    const response = await fetch(`/sfx/${encodeURIComponent(file.file)}`);
+    const response = await fetch(`/uploads/sfx/${encodeURIComponent(file.file)}`);
     buffer = await context.decodeAudioData(await response.arrayBuffer());
   } else {
     const samples = new Float32Array(bank.get(id, midi));

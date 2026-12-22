@@ -151,7 +151,7 @@ export function renderSoundtrack(input: SoundtrackInput): StereoMix {
 
   const music = new StereoMix(durationSec);
   if (identity.song) {
-    if (!input.song) throw new Error(`The song "${identity.song.id}" is not in assets/music. Add the file or choose another music.`);
+    if (!input.song) throw new Error(`The song "${identity.song.id}" is not in assets/uploads/music. Add the file or choose another music.`);
     const rewind = cues.find((cue) => cue.type === "rewind");
     writeSong(music, input.song, identity.song, { startSec: rewind?.toSec ?? 0, hookSec: rewind?.fromSec ?? 0, victorySec });
   } else writeMusic(music, identity, sections, bank);

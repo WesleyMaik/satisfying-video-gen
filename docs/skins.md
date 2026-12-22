@@ -35,7 +35,7 @@ Render it with a spec that names it, for example
 
 ## Using your own characters
 
-Put the picture in `assets/characters/` and use an `image` sprite. The
+Put the picture in `assets/uploads/characters/` and use an `image` sprite. The
 `warrior-tyrant` skin is the "Goku vs Frieza" slot: it ships with original
 artwork so it can be published, and accepts your own files in the same place.
 Artwork of a real anime, brand or person stays your decision and risk: keep

@@ -49,11 +49,12 @@ next to the reference sheet in `references/` when fidelity is the question.
    style. Do not invent minigames that viewers cannot read in two seconds.
 5. **Direction is data.** Formats return beats; only `packages/director` moves
    time or the camera.
-6. **Rights.** The owner chooses the songs in `assets/music`; never add one
+6. **Rights.** The owner chooses the songs in `assets/uploads`; never add one
    yourself. Real people, brands or recognizable
    characters need `requiresRightsReview: true`.
 7. **Sound follows events.** Never place a sound by hand on the video clock.
-8. **Generated files stay out of git**: `out/`, `references/`.
+8. **Generated files and uploads stay out of git**: `out/`, `references/`,
+   `assets/uploads/`.
 
 ## Code
 

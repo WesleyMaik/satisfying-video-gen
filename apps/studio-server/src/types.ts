@@ -37,7 +37,7 @@ export interface SkinEntry {
   usedBy: string[];
 }
 
-/** A user sound in `assets/sfx`. */
+/** A user sound in `assets/uploads/sfx`. */
 export interface SoundFile {
   id: string;
   file: string;
@@ -50,7 +50,7 @@ export interface UploadedImage {
   height: number;
 }
 
-/** A song in `assets/music`. */
+/** A song in `assets/uploads/music`. */
 export type SongFile = SoundFile;
 
 export interface LibraryData {

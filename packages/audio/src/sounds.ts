@@ -81,7 +81,7 @@ function shout(midi: number): Float32Array {
 
 /**
  * Built-in sounds, all synthesized here, so they carry no third-party rights.
- * A file in `assets/sfx` with the same id takes precedence.
+ * A file in `assets/uploads/sfx` with the same id takes precedence.
  */
 export const SOUNDS = {
   shout,
@@ -231,7 +231,7 @@ export class SoundBank {
     if (cached) return cached;
     const custom = this.samples.get(id);
     if (!custom && !isBuiltIn(id)) {
-      throw new Error(`Unknown sound "${id}". Built-ins: ${SOUND_IDS.join(", ")}. Or add assets/sfx/${id}.wav`);
+      throw new Error(`Unknown sound "${id}". Built-ins: ${SOUND_IDS.join(", ")}. Or add assets/uploads/sfx/${id}.wav`);
     }
     const samples = shifted(normalized(custom ?? SOUNDS[id as SoundId](midi)), semitones);
     this.#cache.set(key, samples);

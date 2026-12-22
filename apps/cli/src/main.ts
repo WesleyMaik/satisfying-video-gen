@@ -22,8 +22,8 @@ const USAGE = `Usage: npm run cli -- <command>
   sheet  <spec...> [--frames 24] [--from s] [--to s]
                                             contact sheet without rendering video
   audio  <spec>                             soundtrack only, as WAV
-  song   <id> [--from s]                    listens to assets/music/<id> and prints the
-                                            "song" to paste in the "audio" of a spec
+  song   <id> [--from s]                    listens to a song in assets/uploads/music
+                                            and prints the                                             "song" to paste in the "audio" of a spec
   render <spec...> | --all [--draft]        finished videos with sound, then QA;
                                             each run gets its own out/videos/<date>_<time>
   qa     <file...>                          delivery check: size, length, loudness, peak
@@ -147,7 +147,7 @@ switch (command) {
     break;
   case "song": {
     const [id] = args;
-    if (!id) throw new Error("Pass the name of a file in assets/music");
+    if (!id) throw new Error("Pass the name of a file in assets/uploads/music");
     const analysis = listenTo(songPath(id));
     const song = cutSong(id, analysis, values.from === undefined ? undefined : Number(values.from));
     console.log(JSON.stringify({ song }));

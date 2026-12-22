@@ -5,9 +5,10 @@ import type { AudioIdentity } from "@sve/skins";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join, parse } from "node:path";
-import { ASSETS_DIR, MUSIC_DIR } from "./workspace";
+import { UPLOADS_DIR } from "./workspace";
 
-const SFX_DIR = join(ASSETS_DIR, "sfx");
+const SFX_DIR = join(UPLOADS_DIR, "sfx");
+const MUSIC_DIR = join(UPLOADS_DIR, "music");
 const AUDIO_FILE = /\.(wav|mp3|ogg|flac|m4a)$/i;
 
 /** Decodes a file to interleaved samples at the rate of the engine. */
@@ -22,14 +23,14 @@ function decode(path: string, channels: 1 | 2): Float32Array {
 
 const audioFilesIn = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder).filter((file) => AUDIO_FILE.test(file)) : []);
 
-/** Decodes user sounds in `assets/sfx`, keyed by file name without extension. */
+/** Decodes user sounds in `assets/uploads/sfx`, keyed by file name without extension. */
 const loadSamples = (): Map<string, Float32Array> => new Map(audioFilesIn(SFX_DIR).map((file) => [parse(file).name, decode(join(SFX_DIR, file), 1)]));
 
 /** Path of a song by id. */
 export function songPath(id: string): string {
   const files = audioFilesIn(MUSIC_DIR);
   const file = files.find((entry) => parse(entry).name === id);
-  if (!file) throw new Error(`Unknown song "${id}". In assets/music: ${files.map((entry) => parse(entry).name).join(", ") || "nothing yet"}`);
+  if (!file) throw new Error(`Unknown song "${id}". In assets/uploads/music: ${files.map((entry) => parse(entry).name).join(", ") || "nothing yet"}`);
   return join(MUSIC_DIR, file);
 }
 
