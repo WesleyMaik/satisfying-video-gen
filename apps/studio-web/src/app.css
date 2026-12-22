@@ -1,0 +1,158 @@
+/* Studio theme, dark only. Same system as the WhatIfToon Studio, led by electric blue. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
+
+@custom-variant dark (&:is(.dark *));
+@source "./";
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* Rounded display face for titles and the wordmark. */
+  --font-heading: "Fredoka", var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-toon-blue: var(--toon-blue);
+  --color-toon-yellow: var(--toon-yellow);
+  --color-toon-cyan: var(--toon-cyan);
+  --color-toon-violet: var(--toon-violet);
+  --color-toon-green: var(--toon-green);
+  --color-toon-orange: var(--toon-orange);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-soft: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 18px 48px -16px rgb(0 0 0 / 0.75);
+  --shadow-glow: 0 0 0 1px rgb(47 107 255 / 0.4), 0 6px 22px -6px rgb(47 107 255 / 0.5);
+  /* Sticker shadow for the logo and empty states. */
+  --shadow-sticker: 3px 3px 0 0 #000;
+}
+
+/* Dark-only palette: the values live on :root so no class is required; `.dark` keeps shadcn variants working. */
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.875rem;
+
+  /* Ink scale: purple-tinted blacks. */
+  --background: #0b0a10;
+  --foreground: #efedf5;
+  --surface-1: #121019;
+  --surface-2: #19161f;
+  --surface-3: #221e2b;
+  --card: var(--surface-1);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-2);
+  --popover-foreground: var(--foreground);
+
+  /* Brand. */
+  --toon-blue: #2f6bff;
+  --toon-yellow: #ffd21f;
+  --toon-cyan: #1fc8f0;
+  --toon-violet: #8a3cff;
+  --toon-green: #35d86a;
+  --toon-orange: #ff9f43;
+
+  --primary: var(--toon-blue);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-3);
+  --secondary-foreground: #e6e3ee;
+  --muted: var(--surface-2);
+  --muted-foreground: #918ba0;
+  --accent: #2a2434;
+  --accent-foreground: #f5f3fa;
+
+  --destructive: #ff5470;
+  --success: var(--toon-green);
+  --warning: var(--toon-yellow);
+  --info: var(--toon-cyan);
+
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.1);
+  --ring: var(--toon-blue);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  ::selection {
+    @apply bg-primary/35 text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Halftone dots behind the preview stage. */
+.stage-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* The renderer has no Tailwind preflight; undo what would change layout inside the player. */
+.composition-preview :is(img, svg, video, canvas) {
+  max-width: none;
+}
