@@ -1,0 +1,9 @@
+{
+  "id": "voxel-owl",
+  "format": "voxel",
+  "skin": "voxel-yard",
+  "seed": "voxel-0",
+  "params": {
+    "creature": "owl"
+  }
+}

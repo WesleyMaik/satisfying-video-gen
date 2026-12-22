@@ -1,0 +1,30 @@
+{
+  "id": "one-vs-two-thousand",
+  "format": "mathrace",
+  "skin": "one-vs-thousands",
+  "seed": "mathrace-35",
+  "params": {
+    "lanes": [
+      {
+        "label": "×10",
+        "multiply": 10,
+        "start": 1
+      },
+      {
+        "label": "2,000",
+        "start": 2000
+      }
+    ],
+    "platforms": [
+      75,
+      300,
+      1500,
+      6000,
+      20000,
+      45000,
+      80000,
+      100000
+    ],
+    "hitsPerSec": 4.5
+  }
+}
